@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.5.0-beta.1 · Session Coach · 29 noviembre 2026
+
+- Analizador DSP local de sesiones grabadas: ventanas de 20 s, energía RMS, balance, proporción de graves, BPM y regularidad estimados.
+- Escucha dirigida por intervalos, diario de práctica, exportación/importación JSON, comparación de sesiones y demo sintética.
+- CLI streaming Node + FFmpeg para grabaciones largas; sin copias de audio ni dependencias JavaScript externas.
+- Las alertas no demuestran errores de mezcla; el máster no permite aislar decks ni validar fraseo exacto.
+
 ## Beta v0.4.2-beta.2 · 16 noviembre 2026 · Web y documentación verificadas
 
 - Publicación del Release oficial beta.2 con sitemap XML, URL canónica, Open Graph de las dos páginas, manifiesto local y nuevo conjunto de regresión.

@@ -36,7 +36,8 @@ SUPPORTED_OUTPUT = {"flac", "wav", "mp3"}
 BIND_HOST = "127.0.0.1"
 BIND_PORT = 18766
 STATIC = {"index.html", "core.js", "usb.js", "tags.js", "app.js",
-          "normalizer-ui.js", "styles.css"}
+          "normalizer-ui.js", "styles.css", "session-coach.html", "session-coach.css",
+          "session-coach-core.js", "session-coach-ui.js", "session-coach-worker.js"}
 TARGETS = {-16, -14, -12, -11, -10, -9}
 DEFAULT_TARGET = -11.0
 CEILING_DBTP = -1.5
@@ -348,7 +349,7 @@ def create_server(output_dir: Path, bind_port: int = BIND_PORT) -> tuple[HTTPSer
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Content-Security-Policy",
                 "default-src 'self'; connect-src 'self'; style-src 'self'; script-src 'self';"
-                " img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'none'")
+                " img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'")
             if size is not None:
                 self.send_header("Content-Length", str(size))
             self.end_headers()

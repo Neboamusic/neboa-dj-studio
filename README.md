@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.4.2--beta.2-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.1-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html) · [Download latest beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.4.2-beta.2) · [Contribute](CONTRIBUTING.md)**
+  **[Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html) · [Download latest beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.1) · [Contribute](CONTRIBUTING.md)**
 </div>
 
 ---
@@ -45,6 +45,12 @@ DJ Studio is a **local-first, open-source toolkit for DJs**. Build playlists fro
 
 > **Beta disclaimer:** Not an official AlphaTheta, Pioneer DJ or Rekordbox product. Finding `exportLibrary.db` does not imply reading or validating OneLibrary internals. Official hardware export and real-device testing are still required.
 
+## Session Coach — analyze your recorded DJ set
+
+**[Open Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** · [Method, limitations and CLI](docs/SESSION-COACH.md)
+
+Load a recording locally, review 20-second pulse/energy/low-band/level measurements, listen to candidate problem regions, record practice notes and compare exported JSON reports. No upload, no account, no paid API. The browser supports recordings up to 45 minutes and 220 MiB; use the streaming Node + FFmpeg CLI for longer recordings. A mixed master cannot prove deck alignment or exact transitions. Use the synthetic demo to explore the workflow without any music.
+
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 
 **Documentation:** [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
@@ -58,6 +64,8 @@ DJ Studio is a **local-first, open-source toolkit for DJs**. Build playlists fro
 La biblioteca, USB, Camelot y Mix Coach funcionan abriendo `index.html`, sin cuentas ni instalación. Para **normalizar audio de verdad** hace falta el complemento local `normalizer.py` (Python 3.10+, FFmpeg y FFprobe), sin servidor de Internet.
 
 ## Funciones disponibles
+
+- **Session Coach:** analiza una grabación real (no solo una playlist), revisa la curva de energía, tempo estimado, regularidad del pulso y cambios de graves o nivel; practica por intervalos y compara informes. [Abrir herramienta](https://neboamusic.github.io/neboa-dj-studio/session-coach.html). Los resultados son medidas e hipótesis, no una evaluación artística automática.
 
 - **USB / PEN + Inspector ID3/FLAC**: conecta un pendrive y selecciona su carpeta raíz desde el navegador. Reconoce OneLibrary (`PIONEER/rekordbox/exportLibrary.db`), Device Library clásica (`export.pdb`), cuenta audios, compara tu sesión por nombres y avisa si faltan pistas, hay versiones distintas o archivos ambiguos. No lee ni escribe las bases binarias. Si el USB contiene un XML exportado de Rekordbox, puedes importarlo desde la propia pestaña USB; si no, crear una lista provisional a partir de nombres de audio, con BPM/key/cues desconocidos.
 - Importar **Rekordbox XML** oficial, seleccionar playlists anidadas o abrir CSV/TSV (columnas `artist, title, bpm, key, energy`, también nombres en español) y JSON de la app. Incluye una [playlist ficticia de techno hipnótico (140–145 BPM)](examples/fictional-hypnotic-techno.tsv) para probar el flujo sin música real.

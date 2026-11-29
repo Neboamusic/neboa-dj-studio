@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; media-src blob:; worker-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Session Coach — NEBØA DJ Studio</title>
+  <meta name="description" content="Analiza y practica tus sesiones DJ en privado: pulso, energía, graves, niveles y ejercicios. Open source.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Session Coach by NEBØA">
+  <meta property="og:url" content="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="session-coach.css">
+  <script defer src="session-coach-core.js"></script>
+  <script defer src="session-coach-ui.js"></script>
+</head>
+<body>
+<main class="coach-shell">
+  <header class="coach-header">
+    <a href="index.html">← DJ STUDIO</a>
+    <div>NEBØA / OPEN SOURCE <span class="coach-tag">LOCAL ONLY</span></div>
+  </header>
+  <div class="coach-hero">
+    <div class="eyebrow">01 / LISTEN. PRACTICE. EVOLVE.</div>
+    <h1>SESSION <em>COACH</em></h1>
+    <p>Tu grabación, tus decisiones. Analiza el sonido real de tu sesión y convierte cada mezcla en una práctica concreta.</p>
+    <p class="micro">Beta experimental · Motor DSP explicable · Sin cuentas, IA de pago ni subida de música.</p>
+  </div>
+  <section class="coach-card" aria-labelledby="inputTitle">
+    <h2 id="inputTitle">01 / Cargar una sesión</h2>
+    <p>WAV, MP3, FLAC u otro audio compatible con tu navegador. Hasta 45 minutos y 220 MiB; para sesiones largas usa el CLI local e importa el JSON.</p>
+    <label class="coach-label" for="sessionFile">Grabación local</label>
+    <input id="sessionFile" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.aif,.m4a,.ogg,.opus">
+    <audio id="sessionAudio" aria-label="Reproductor de la sesión" controls preload="metadata" hidden></audio>
+    <div class="coach-controls">
+      <label>Mín. BPM <input id="minBpm" type="number" min="60" max="200" value="130"></label>
+      <label>Máx. BPM <input id="maxBpm" type="number" min="70" max="210" value="160"></label>
+      <button id="analyzeSession" class="primary-btn" disabled>Analizar sesión</button>
+      <button id="cancelAnalysis" class="secondary-btn" disabled>Cancelar</button>
+      <button id="demoSession" class="secondary-btn">Demo sintética</button>
+    </div>
+    <progress id="sessionProgress" max="100" value="0" hidden></progress>
+    <p id="sessionStatus" role="status" aria-live="polite">Selecciona una grabación o prueba la demo. El audio original queda intacto.</p>
+    <div class="coach-controls">
+      <label class="coach-import">Importar informe JSON <input id="reportFile" type="file" accept=".json,application/json"></label>
+      <a href="https://github.com/Neboamusic/neboa-dj-studio/blob/main/docs/SESSION-COACH.md">CLI y documentación →</a>
+    </div>
+  </section>
+  <div id="coachResults" hidden>
+    <section class="coach-card">
+      <div class="coach-section-head"><h2>02 / Métricas</h2><button class="secondary-btn" id="exportReport">Exportar JSON</button></div>
+      <div id="coachMetrics" class="coach-metrics"></div>
+      <p class="micro">RMS y picos de muestra a 16 kHz, no LUFS ni true peak. El BPM y la regularidad son estimaciones, no una nota de calidad.</p>
+    </section>
+    <section class="coach-card">
+      <div class="coach-section-head"><h2>03 / Evolución energética</h2><span class="micro">Ventanas de 20 segundos · no son límites de mezcla</span></div>
+      <div class="coach-chart-wrap"><canvas id="energyChart" width="1000" height="250" role="img" aria-label="Evolución RMS y proporción de graves. Datos accesibles en la tabla."></canvas></div>
+      <p class="coach-legend"><span>— RMS dBFS</span> <span>— Proporción de graves</span></p>
+      <details><summary>Ver datos por ventana</summary><div class="coach-scroll"><table><thead><tr><th>Tiempo</th><th>RMS</th><th>Graves</th><th>BPM</th><th>Pulso</th></tr></thead><tbody id="windowRows"></tbody></table></div></details>
+    </section>
+    <section class="coach-card">
+      <h2>04 / Escucha dirigida</h2>
+      <p>Revisa estos intervalos. Un cambio de energía, kick o pulso puede ser una decisión artística; no es prueba de fallo.</p>
+      <div id="coachFindings" class="coach-findings"></div>
+      <h3>Ejercicios para tu próxima sesión</h3>
+      <ol id="coachExercises"></ol>
+    </section>
+    <section class="coach-card">
+      <h2>05 / Diario de práctica</h2>
+      <p>Marca las transiciones que quieras revisar y añade tus propias observaciones. Se exportan solo si lo solicitas.</p>
+      <div class="coach-controls"><button id="markCurrent" class="secondary-btn">Tomar tiempo del reproductor</button><label>Segundo <input id="markSecond" type="number" min="0" step="1" value="0"></label></div>
+      <label class="coach-label" for="markNote">Observación</label>
+      <textarea id="markNote" maxlength="400" rows="2" placeholder="Ej. revisar salida de graves y frase de entrada"></textarea>
+      <button id="addMark" class="primary-btn">Guardar marca en este informe</button>
+      <ul id="coachMarks"></ul>
+    </section>
+    <section class="coach-card">
+      <h2>06 / Comparar progreso</h2>
+      <p>Importa un informe anterior. Compara tus medidas en sesiones de contexto parecido y con el mismo rango BPM; no se calcula una puntuación artística.</p>
+      <label>Informe anterior <input id="previousReport" type="file" accept=".json,application/json"></label>
+      <div id="coachCompare"></div>
+    </section>
+    <section class="coach-card">
+      <h2>Límites y método</h2>
+      <ul id="coachLimits"></ul>
+      <p>Un máster estéreo no permite determinar con certeza el desfase entre decks, la tonalidad durante cada mezcla, el fraseo exacto o la respuesta del público. Escucha y valida los intervalos.</p>
+    </section>
+  </div>
+  <footer class="coach-footer"><a href="https://github.com/Neboamusic/neboa-dj-studio">Código MIT en GitHub</a> · NEBØA · <a href="artist.html">Sobre el artista</a></footer>
+</main>
+</body>
+</html>

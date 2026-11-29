@@ -1,0 +1,57 @@
+# Session Coach by NEBØA — experimental beta
+
+**Open source (MIT) · local-first · no accounts, telemetry, uploads or paid AI APIs.**
+
+[Launch Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)
+
+## Workflow / Flujo
+
+1. Record your DJ set from the mixer or supported recorder. Keep the original.
+2. Select the recording and choose a plausible BPM range (default 130–160; configurable 60–210). Browser limits: 10 s–45 min, 220 MiB, mono/stereo, and a codec supported by the browser. The browser decodes at 16 kHz. For a long set or unsupported codec use the CLI.
+3. Review the timeline; each row is a 20 s analysis window, not a detected track boundary. Click a flagged interval to listen, not to change anything.
+4. Mark two or three transitions and write what you intended. Rehearse the same blend, e.g. 16 vs 32 bars or different low-EQ swaps.
+5. Export the report JSON locally. Compare with an earlier report using the same tempo range and similar musical context. Exported JSON contains analysis and user notes, not the recording or its original path. Never publish reports without checking personal notes.
+
+For long recordings: select the original audio in the page first, then import the CLI JSON. If the durations agree within two seconds, the app retains the player so you can jump to an interval. **Duration agreement is not identity verification**: you must select the same recording.
+
+## Long sessions — CLI
+
+Requires Node.js (20+) and FFmpeg on PATH, installed separately. No npm dependencies.
+
+```bash
+node session-coach-cli.js "/path/to/recorded-set.wav" 130 160 > session-report.json
+```
+
+Choose the output path yourself; shell redirection creates/replaces that JSON, not the recording. Do not direct it to your source file. The CLI uses FFmpeg to decode one audio stream into interleaved stereo float PCM at 16 kHz and processes it incrementally. It restricts protocols to local file/pipe and restricts demuxers to common audio/video containers, excluding network playlists. No temporary audio or normalizing is performed. Original remains read-only. Check return status before importing the report. The CLI supports up to 24 hours. Browser and FFmpeg resampling/channel-conversion can differ (especially mono); compare reports produced by the same mode whenever possible.
+
+## What is actually measured
+
+| Metric | Interpretation / limitation |
+|---|---|
+| RMS dBFS | Root mean square amplitude after resampling, not perceived loudness or LUFS. |
+| Peak / near-full-scale | Sample peak and fraction of samples with abs >= .999 after resampling; not clipping proof, original-resolution peak or dBTP. |
+| Balance L−R | Difference of channel RMS in dB; for mono it is zero by duplication. |
+| Energy spread | P90−P10 of active 20 s window RMS values. Different contexts have different desirable dynamics. |
+| Low-band proportion | Approximate one-pole 180 Hz low-pass energy relative to total signal energy; not a precise brick-wall spectral band. |
+| BPM | Autocorrelation of a weighted positive envelope derivative at 100 Hz, with lag range set by the user; optional parabolic refinement. Null for insufficient/conflicting evidence. Half/double-time, subdivision and polymetric ambiguity remain. |
+| Pulse regularity | Normalized onset autocorrelation (0–1) at the estimated period, not measured beatmatching error. Median over windows with a BPM estimate. |
+| Tempo coverage | Fraction of active windows with a BPM estimate; not model accuracy. |
+
+Heuristic review flags: near-full-scale samples >0.05%; adjacent-window RMS change >=4 dB; low-band share change >=23 percentage points; estimated tempo change >=2.5 BPM; pulse autocorrelation drop >=.25 after >=.45. They are **candidates for human listening**, not reliable automatic transition detection. Thresholds are uncalibrated against expert-annotated real mixes. A breakdown, deliberate tempo change or different arrangement can produce the same signal.
+
+## Rehearsal ideas
+
+- Dark/hypnotic techno: preserve deliberate tension and microvariation rather than forcing monotonically increasing energy.
+- Practice beatmatching and phrasing with two known tracks; a master recording cannot separate deck phase, cues, track identity, EQ knob positions, harmony or exact transitions.
+- Record alternate versions of the same transition. Use listening notes and repeated measurements; do not optimize a single number.
+- For actual LUFS/true peak of tracks, see DJ Studio's separate FFmpeg normalizer. Session Coach does not normalize or write Rekordbox.
+
+## Privacy and QA
+
+All selected audio remains in the browser or FFmpeg process on the local machine. The browser page uses local static assets and a no-network-connect CSP; it uses an object URL for playback, no external scripts, localStorage or analytics. The UI limits imported JSON size and validates its structure; displays untrusted notes as text. Export is opt-in. The demo uses original synthetic tone bursts generated in memory; no commercial audio is distributed.
+
+Development: `node --test tests/session-coach.test.js` and `node --check session-coach-ui.js`. Optional real Chromium smoke test: `CHROME_BIN=/path/to/chrome node tests/session-coach-browser-smoke.cjs` (Chrome and FFmpeg already installed; set TMPDIR to an authorized writable test location). It generates only synthetic audio in a temporary directory, tests the actual browser and worker, checks import/export and external requests, then removes the directory. For manual browser smoke tests use the demo, then a short recording you own, then import two reports. A real expert listening validation and cross-browser performance check are still required before describing this as a calibrated DJ assessment.
+
+## Future scope, not implemented
+
+Optional official Rekordbox playlist/history imports, separate deck signals, phrase/downbeat alignment, transition detection validated on annotated sessions, harmonic compatibility from source tracks, and original-resolution LUFS/true peak for the complete recording. These require additional data and evaluation; this beta deliberately does not claim them.

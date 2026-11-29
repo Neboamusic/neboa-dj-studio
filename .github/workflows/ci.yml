@@ -25,6 +25,10 @@ jobs:
           node --check tags.js
           node --check normalizer-ui.js
           node --check app.js
+          node --check session-coach-core.js
+          node --check session-coach-worker.js
+          node --check session-coach-ui.js
+          node --check session-coach-cli.js
           node --test tests/*.test.js
   python-safety:
     runs-on: ubuntu-latest

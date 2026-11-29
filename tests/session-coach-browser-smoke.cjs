@@ -1,0 +1,67 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
+const {spawn,spawnSync}=require("node:child_process");
+const root=path.resolve(__dirname,".."),profile=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"neboa-coach-chrome-"));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const wav=path.join(profile,"generated.wav");
+const ff=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=440:duration=21","-c:a","pcm_s16le",wav]);
+assert.equal(ff.status,0,String(ff.stderr));
+const types={".html":"text/html",".css":"text/css",".js":"application/javascript",".webmanifest":"application/manifest+json",".jpg":"image/jpeg"};
+const server=http.createServer((req,res)=>{
+  const name=new URL(req.url,"http://127.0.0.1").pathname.slice(1)||"session-coach.html";
+  const allowed=new Set(["session-coach.html","session-coach-ui.js","session-coach-core.js","session-coach-worker.js","session-coach.css","styles.css","site.webmanifest","assets/neboa-avatar.jpg"]);
+  if(!allowed.has(name)){res.writeHead(404);res.end();return;}
+  res.setHeader("Content-Type",types[path.extname(name)]||"application/octet-stream");res.end(fs.readFileSync(path.join(root,name)));
+});
+(async()=>{
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  const port=server.address().port,base="http://127.0.0.1:"+port;
+  const chromeBin=process.env.CHROME_BIN||(process.platform==="darwin"?"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome":"google-chrome");
+  const chrome=spawn(chromeBin,["--headless=new","--no-first-run","--no-default-browser-check","--disable-sync","--disable-background-networking","--disable-component-update","--disable-extensions","--remote-debugging-port=0","--user-data-dir="+profile,base+"/session-coach.html"],{stdio:"ignore"});
+  let ws;
+  try{
+    const active=path.join(profile,"DevToolsActivePort");
+    for(let i=0;i<100&&!fs.existsSync(active);i++)await wait(100);
+    assert.ok(fs.existsSync(active),"CDP not available");
+    const cdpPort=fs.readFileSync(active,"utf8").split("\n")[0];
+    const pages=await (await fetch("http://127.0.0.1:"+cdpPort+"/json/list")).json();
+    const page=pages.find(p=>p.type==="page"&&p.url.startsWith(base));
+    assert.ok(page,"test page missing");
+    ws=new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
+    let id=0;const pending=new Map(),errors=[],requests=[];
+    ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}}else if(m.method==="Runtime.exceptionThrown")errors.push(m.params.exceptionDetails.text);else if(m.method==="Network.requestWillBeSent")requests.push(m.params.request.url);});
+    const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
+    const evaluate=async(expression)=>{const v=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(v.exceptionDetails)throw Error(JSON.stringify(v.exceptionDetails));return v.result.value;};
+    const until=async(expr)=>{for(let i=0;i<140;i++){if(await evaluate(expr))return;await wait(100);}throw Error("Timeout: "+expr+" Status: "+await evaluate("document.getElementById('sessionStatus').textContent"));};
+    await call("Runtime.enable");await call("Network.enable");
+    await until("document.readyState==='complete' && typeof SessionCoach==='object'");
+    await evaluate("document.getElementById('demoSession').click()");
+    await until("!document.getElementById('coachResults').hidden && document.getElementById('sessionStatus').textContent.includes('Demo sintética')");
+    const demo=await evaluate("({metrics:document.querySelectorAll('.coach-metric').length,findings:document.querySelectorAll('.coach-finding').length,rows:document.querySelectorAll('#windowRows tr').length})");
+    assert.equal(demo.metrics,9);assert.equal(demo.rows,4);assert.ok(demo.findings>=1);
+    // Verify marks and JSON export contents without saving to disk.
+    await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
+    assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);
+    const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
+    assert.equal(exported.marks[0].note,"Ensayo de frase");
+    assert.equal(exported.schema,"neboa-session-coach/1");
+    const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
+    await call("DOM.enable");const doc=await call("DOM.getDocument");
+    const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
+    await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
+    await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
+    const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
+    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);
+    await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
+    await evaluate("document.getElementById('analyzeSession').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
+    const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length,worker:performance.getEntriesByName(location.origin+'/session-coach-worker.js').length})");
+    assert.ok(Math.abs(audio.duration-21)<.01);assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
+    assert.ok(audio.worker>=1,"worker not fetched");
+    assert.deepEqual(errors,[]);
+    const remote=requests.filter(u=>!u.startsWith(base)&&!u.startsWith("blob:")&&!u.startsWith("data:"));
+    assert.deepEqual(remote,[]);
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length}));
+  }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1;server.close();});

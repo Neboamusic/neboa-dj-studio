@@ -8,7 +8,7 @@ const base="https://neboamusic.github.io/neboa-dj-studio/";
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 
 test("Public pages have correct canonical URLs and independent NEBOA metadata",()=>{
-  const pages=[["index.html",base],["artist.html",base+"artist.html"]];
+  const pages=[["index.html",base],["artist.html",base+"artist.html"],["session-coach.html",base+"session-coach.html"]];
   for(const [file,uri] of pages){
     const html=read(file);
     assert.ok(html.includes('<link rel="canonical" href="'+uri+'">'),file+" canonical");
@@ -22,7 +22,7 @@ test("Public pages have correct canonical URLs and independent NEBOA metadata",(
 test("Sitemap points only to existing published public HTML",()=>{
   const xml=read("sitemap.xml");
   const urls=Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g),m=>m[1]);
-  assert.deepEqual(urls,[base,base+"artist.html"]);
+  assert.deepEqual(urls,[base,base+"artist.html",base+"session-coach.html"]);
   assert.ok(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'));
   for(const url of urls){
     assert.ok(url.startsWith(base));

@@ -158,6 +158,14 @@ class NormalizerTests(unittest.TestCase):
             conn.close()
             return status,data
         try:
+            for resource in ("session-coach.html", "session-coach-core.js", "session-coach-ui.js", "session-coach-worker.js", "session-coach.css"):
+                conn=http.client.HTTPConnection("127.0.0.1",port,timeout=10)
+                conn.request("GET","/"+resource)
+                response=conn.getresponse()
+                self.assertEqual(response.status,200,resource)
+                self.assertIn("media-src 'self' blob:",response.getheader("Content-Security-Policy"))
+                self.assertTrue(response.read())
+                conn.close()
             status,session=req("GET","/api/session")
             self.assertEqual(status,200)
             self.assertTrue(session["active"])

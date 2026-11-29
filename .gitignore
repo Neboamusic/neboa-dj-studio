@@ -75,3 +75,7 @@ known_hosts*
 *.eml
 *.msg
 *.log
+
+# Session Coach local reports may contain personal annotations.
+*session-report*.json
+/tmp-tests/
