@@ -38,27 +38,86 @@ const server=http.createServer((req,res)=>{
     let id=0;const pending=new Map(),errors=[],requests=[];
     ws.addEventListener("message",e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}}else if(m.method==="Runtime.exceptionThrown")errors.push(m.params.exceptionDetails.text);else if(m.method==="Network.requestWillBeSent")requests.push(m.params.request.url);});
     const call=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}));});
-    const evaluate=async(expression)=>{const v=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});if(v.exceptionDetails)throw Error(JSON.stringify(v.exceptionDetails));return v.result.value;};
+    const evaluate=async(expression)=>{const v=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(v.exceptionDetails)throw Error(JSON.stringify(v.exceptionDetails));return v.result.value;};
     const until=async(expr)=>{for(let i=0;i<140;i++){if(await evaluate(expr))return;await wait(100);}throw Error("Timeout: "+expr+" Status: "+await evaluate("document.getElementById('sessionStatus').textContent"));};
     await call("Runtime.enable");await call("Network.enable");
     await until("document.readyState==='complete' && typeof SessionCoach==='object'");
+    await call("Page.enable");
+    const sizes=[1440,1024,768,390,320],layout=[];
+    async function checkLayout(state){
+      for(const width of sizes){
+        await call("Emulation.setDeviceMetricsOverride",{width,height:900,deviceScaleFactor:1,mobile:false});
+        await wait(100);
+        const info=await evaluate("({width:innerWidth,scroll:document.documentElement.scrollWidth,buttons:[...document.querySelectorAll('button:not([disabled])')].filter(e=>e.getClientRects().length).length,heading:!!document.querySelector('h1'),overlapping:[...document.querySelectorAll('.button:not([disabled]),.coach-finding')].filter(e=>e.getClientRects().length).filter(e=>{const r=e.getBoundingClientRect();return r.left<-.5||r.right>innerWidth+.5}).map(e=>e.id||e.textContent.slice(0,30))})");
+        assert.ok(info.scroll<=width+1,state+" overflow "+width+" "+JSON.stringify(info));
+        assert.deepEqual(info.overlapping,[],state+" control overflow at "+width);
+        assert.ok(info.heading&&info.buttons>0);layout.push({state,width,scroll:info.scroll});
+      }
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+      await wait(100);
+    }
+    const capture=async(name)=>{
+      if(!process.env.NEBOA_SCREENSHOT_DIR)return;
+      const shot=await call("Page.captureScreenshot",{format:"jpeg",quality:75,fromSurface:true});
+      fs.writeFileSync(path.join(process.env.NEBOA_SCREENSHOT_DIR,name+".jpg"),Buffer.from(shot.data,"base64"));
+    };
+    await checkLayout("empty");await capture("empty-desktop");
     await evaluate("document.getElementById('demoSession').click()");
     await until("!document.getElementById('coachResults').hidden && document.getElementById('sessionStatus').textContent.includes('Demo sintética')");
     const demo=await evaluate("({metrics:document.querySelectorAll('.coach-metric').length,findings:document.querySelectorAll('.coach-finding').length,rows:document.querySelectorAll('#windowRows tr').length})");
     assert.equal(demo.metrics,9);assert.equal(demo.rows,4);assert.ok(demo.findings>=1);
+    await until("!document.getElementById('playPause').disabled");
+    await checkLayout("analyzed");await capture("analyzed-desktop");
+    assert.ok(await evaluate("document.getElementById('sourceExpanded').hidden"));
+    await evaluate("document.getElementById('sourceEdit').click()");
+    assert.ok(await evaluate("!document.getElementById('sourceExpanded').hidden"));
+    await evaluate("document.getElementById('sourceEdit').click()");
+    await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+    await wait(100);
+    assert.equal(await evaluate("[...document.querySelectorAll('.coach-metric')].filter(e=>e.getClientRects().length).length"),3);
+    await evaluate("document.getElementById('moreMetrics').click()");
+    assert.equal(await evaluate("[...document.querySelectorAll('.coach-metric')].filter(e=>e.getClientRects().length).length"),9);
+    await evaluate("document.getElementById('moreMetrics').click()");
+    await call("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+    await wait(100);
+    await evaluate("document.querySelector('.coach-finding').click()");
+    assert.ok(await evaluate("document.querySelector('.coach-finding.active')!==null && !document.getElementById('markFinding').disabled"));
+    await evaluate("document.getElementById('zoomIn').click();document.getElementById('zoomIn').click()");
+    assert.equal(await evaluate("document.getElementById('zoomLabel').textContent"),"4×");
+    await evaluate("document.getElementById('seekPosition').value=25;document.getElementById('seekPosition').dispatchEvent(new Event('input'))");
+    await until("Math.abs(document.getElementById('sessionAudio').currentTime-25)<.2");
+    await evaluate("document.getElementById('loopRegion').click()");
+    assert.equal(await evaluate("document.getElementById('loopRegion').getAttribute('aria-pressed')"),"true");
+    await evaluate("document.getElementById('listenFinding').click()");
+    await until("!document.getElementById('sessionAudio').paused");
+    await evaluate("document.getElementById('sessionAudio').currentTime=60.1");
+    await until("document.getElementById('sessionAudio').currentTime>=20 && document.getElementById('sessionAudio').currentTime<22");
+    await evaluate("document.getElementById('playPause').click()");
+    await until("document.getElementById('sessionAudio').paused");
+    await evaluate("document.getElementById('loopRegion').click();document.getElementById('zoomReset').click();document.getElementById('findingFilter').value='tempo';document.getElementById('findingFilter').dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelectorAll('.coach-finding').length"),0);
+    await evaluate("document.getElementById('findingFilter').value='all';document.getElementById('findingFilter').dispatchEvent(new Event('change'))");
+    assert.ok(await evaluate("document.querySelectorAll('.coach-finding').length")>=1);
+    await evaluate("document.activeElement.blur();document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))");
+    assert.ok(await evaluate("Number(document.getElementById('seekPosition').value)>=24"));
+    await evaluate("document.getElementById('markFinding').click()");
+    assert.equal(await evaluate("document.activeElement.id"),"markNote");
+    await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("window.scrollTo(0,0)");await wait(150);await capture("analyzed-mobile");
+    await call("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});await wait(100);await evaluate("window.scrollTo(0,0)");await capture("analyzed-desktop");
     // Verify marks and JSON export contents without saving to disk.
     await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
     assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);
     const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
     assert.equal(exported.marks[0].note,"Ensayo de frase");
     assert.equal(exported.schema,"neboa-session-coach/1");
+    assert.equal(exported.sourceMode,"synthetic");assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
     const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
     await call("DOM.enable");const doc=await call("DOM.getDocument");
     const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);
+    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
@@ -68,6 +127,6 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

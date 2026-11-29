@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.1-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.2-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html) · [Download latest beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.1) · [Contribute](CONTRIBUTING.md)**
+  **[Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html) · [Download latest beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.2) · [Contribute](CONTRIBUTING.md)**
 </div>
 
 ---
@@ -49,7 +49,7 @@ DJ Studio is a **local-first, open-source toolkit for DJs**. Build playlists fro
 
 **[Open Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** · [Method, limitations and CLI](docs/SESSION-COACH.md)
 
-Load a recording locally, review 20-second pulse/energy/low-band/level measurements, listen to candidate problem regions, record practice notes and compare exported JSON reports. No upload, no account, no paid API. The browser supports recordings up to 45 minutes and 220 MiB; use the streaming Node + FFmpeg CLI for longer recordings. A mixed master cannot prove deck alignment or exact transitions. Use the synthetic demo to explore the workflow without any music.
+Load a recording locally in a responsive performance workstation. Navigate the measured waveform and 20-second energy/low-band timeline, zoom and scrub, listen to flagged regions on repeat, inspect their evidence, record practice notes and compare exported JSON reports. No upload, no account, no paid API. The browser supports recordings up to 45 minutes and 220 MiB; use the streaming Node + FFmpeg CLI for longer recordings. A mixed master cannot prove deck alignment or exact transitions. Use the synthetic demo to explore the workflow without any music.
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 

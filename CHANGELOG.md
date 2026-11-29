@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.5.0-beta.2 · Session Coach / Performance Lab · 29 noviembre 2026
+
+- Rediseño integral del flujo de análisis: estación de trabajo oscura, carga drag & drop, fuente compacta, timeline y avisos en paralelo, adaptación móvil y navegación por secciones.
+- Forma de onda calculada del PCM real y guardada opcionalmente como picos en el JSON; para informes antiguos, envolvente RMS etiquetada. Zoom, cursor, reproductor, volumen, saltos, loop de un intervalo y atajos de teclado.
+- Inspector, filtros, lectura de ventana y notas de práctica; demo sintética reproducible, nunca automática.
+- Motor DSP y umbrales preservados; sin bibliotecas externas, CDN, telemetría ni nuevas dependencias.
+
 ## v0.5.0-beta.1 · Session Coach · 29 noviembre 2026
 
 - Analizador DSP local de sesiones grabadas: ventanas de 20 s, energía RMS, balance, proporción de graves, BPM y regularidad estimados.
