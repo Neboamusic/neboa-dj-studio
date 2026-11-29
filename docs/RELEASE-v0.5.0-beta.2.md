@@ -2,6 +2,10 @@
 
 **A real workstation for reviewing your DJ sets.**
 
+![Actual Session Coach performance workspace using generated demo audio](screenshots/session-coach-desktop.jpg)
+
+*Screenshot of the public app using its playable synthetic demo. Not a recording of a real DJ performance.*
+
 Session Coach now has a responsive, dark performance workspace with a source selector that folds into a compact summary after analysis. The visual priority is the audio timeline, its transport, and the moments that merit listening.
 
 - Actual peak envelope calculated from resampled PCM; synchronized cursor, energy trace, low-band proportion, flags and personal marks.

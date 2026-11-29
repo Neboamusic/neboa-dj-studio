@@ -102,8 +102,14 @@ const server=http.createServer((req,res)=>{
     assert.ok(await evaluate("Number(document.getElementById('seekPosition').value)>=24"));
     await evaluate("document.getElementById('markFinding').click()");
     assert.equal(await evaluate("document.activeElement.id"),"markNote");
-    await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("window.scrollTo(0,0)");await wait(150);await capture("analyzed-mobile");
-    await call("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});await wait(100);await evaluate("window.scrollTo(0,0)");await capture("analyzed-desktop");
+    await evaluate("document.activeElement.blur()");
+    await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+    await evaluate("window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("analyzed-mobile");
+    if(process.env.NEBOA_SCREENSHOT_DIR){
+      await evaluate("document.getElementById('timelineSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("timeline-mobile");
+    }
+    await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await wait(150);
+    await evaluate("window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("analyzed-desktop");
     // Verify marks and JSON export contents without saving to disk.
     await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
     assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);

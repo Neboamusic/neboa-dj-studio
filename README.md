@@ -5,29 +5,51 @@
 
   **YOUR LIBRARY. YOUR SOUND. YOUR RULES.**
 
-  <p>Open-source DJ prep · Harmonic set planning · Read-only USB inspection · Safe LUFS analysis</p>
+  <p>Open-source performance analysis, intelligent set preparation and read-only music-library tools for DJs.</p>
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
   ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.2-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html) · [Download latest beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.2) · [Contribute](CONTRIBUTING.md)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.2) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
 
-### Your music stays yours. Your transitions stay intentional.
+## Turn every recorded set into your next practice session.
 
-DJ Studio is a **local-first, open-source toolkit for DJs**. Build playlists from Rekordbox XML and CSV, explore Camelot/BPM transitions, review USB file quality and ID3/FLAC tags, and analyze loudness with an optional Python + FFmpeg engine. It gives you a plan and preserves your choices: **no music is uploaded, no device database is written, and original audio is never overwritten**.
+**NEBØA DJ Studio** is an independent, local-first DJ workstation for preparing, reviewing and refining electronic music sets. Analyze your recorded performance, discover moments worth listening to again, plan harmonic transitions, inspect USB libraries and prepare new loudness-matched audio copies without altering the originals.
 
-| Library & planning | USB & quality | Loudness & exports |
+Everything is processed on your own device. **No account, cloud audio uploads, subscription or telemetry.** The performance analysis and set-planning tools run in the browser; professional loudness normalization uses an optional local FFmpeg companion.
+
+<div align="center">
+  <a href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
+    <img src="docs/screenshots/session-coach-desktop.jpg" alt="Real Session Coach desktop interface: measured synthetic audio waveform, BPM and RMS metrics, synchronized playback timeline, and a selected energy-change review interval with listening advice." width="1200">
+  </a>
+  <p><sub>Session Coach / Performance Lab · Real screenshot of v0.5.0-beta.2 running its synthetic demo. Click to launch the app.</sub></p>
+</div>
+
+## Six tools. One workflow.
+
+| Tool | What it does | Why use it |
 | --- | --- | --- |
-| XML / CSV / JSON import | User-selected folders only | EBU R128 LUFS + true peak |
-| Camelot + BPM guidance | ID3 / FLAC tags, without edits | Conservative gain-only normalizing |
-| Mix Coach + proposed cues | OneLibrary file presence check | New, verified FLAC / WAV / MP3 copies |
-| Portable session CSV / JSON | Metadata quality report | SHA-256 checks and batch audit CSV |
-| **Undo / redo the last 30 ordering changes** | **Original files remain untouched** | **No cloud audio uploads** |
+| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Find listening candidates, loop a selected interval, record practice notes and compare sessions over time. |
+| **Library & Set Planner** | Imports official Rekordbox XML, CSV/TSV or portable JSON; suggests Camelot/BPM/available-energy ordering. | Build a coherent set without surrendering the final musical decision. Undo or redo up to 30 ordering changes. |
+| **Mix Coach & Cue Lab** | Reviews harmonic compatibility and tempo changes, reads exported cues and suggests practice ideas. | Prepare transitions, entry points and phrasing experiments before rehearsing. |
+| **USB / PEN Inspector** | Inspects a manually selected folder, identifies library-file presence, compares audio names and reads supported ID3/FLAC tags. | Find missing tracks, ambiguous versions and metadata problems before a gig. No binary DJ database writes. |
+| **Loudness Lab** | Optional Python + FFmpeg companion measures EBU R128 integrated LUFS and true peak; creates verified gain-only copies. | Prepare consistent track levels without hidden compression or overwriting source audio. |
+| **Portable Reports** | Exports local CSV and JSON reports, session notes, cue ideas and normalization audit hashes. | Keep an auditable practice history and share only the information you choose. |
+
+### Why Session Coach is different
+
+Most set-planning tools start with track metadata. Session Coach starts with **what you actually recorded**. It presents measured signal changes as listening candidates rather than inventing a DJ score or claiming to detect every transition. Use it to compare a deliberate breakdown with an unintended energy drop, rehearse a bass exchange, or review the same passage again after changing your technique.
+
+<div align="center">
+  <a href="docs/screenshots/session-coach-mobile.jpg"><img src="docs/screenshots/session-coach-mobile.jpg" alt="Session Coach mobile workspace showing source controls, three primary metrics and quick navigation." width="300"></a>
+  <a href="docs/screenshots/session-coach-mobile-timeline.jpg"><img src="docs/screenshots/session-coach-mobile-timeline.jpg" alt="Session Coach mobile timeline showing waveform, playback controls, energy and low-band curves, current window metrics and the review queue." width="300"></a>
+  <p><sub>Responsive mobile interface · Real synthetic-demo screenshots, not mockups.</sub></p>
+</div>
 
 ### Quick start — run locally
 
@@ -49,17 +71,27 @@ DJ Studio is a **local-first, open-source toolkit for DJs**. Build playlists fro
 
 **[Open Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** · [Method, limitations and CLI](docs/SESSION-COACH.md)
 
-Load a recording locally in a responsive performance workstation. Navigate the measured waveform and 20-second energy/low-band timeline, zoom and scrub, listen to flagged regions on repeat, inspect their evidence, record practice notes and compare exported JSON reports. No upload, no account, no paid API. The browser supports recordings up to 45 minutes and 220 MiB; use the streaming Node + FFmpeg CLI for longer recordings. A mixed master cannot prove deck alignment or exact transitions. Use the synthetic demo to explore the workflow without any music.
+**From recording to actionable rehearsal:**
+
+1. **Load** your own mix or select the playable synthetic demo. Choose a plausible tempo range.
+2. **Analyze** the actual recorded signal. The browser shows a peak envelope and 20-second measurements of RMS, estimated tempo, pulse regularity and low-band energy.
+3. **Listen** to highlighted review intervals. Click the timeline, zoom up to 16×, scrub, use keyboard shortcuts or repeat the selected interval.
+4. **Practice** with the inspector: compare the measured change to what you intended musically, then save an observation or exercise in the practice journal.
+5. **Compare** your locally exported JSON reports in similar musical contexts. The report contains measurements, optional peak-envelope data and notes, not the audio itself.
+
+**Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Real DJ-set accuracy and non-Chromium browser validation remain beta work.
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 
-**Documentation:** [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+**Documentation:** [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 ---
 
 ## Guía en español
 
-**Beta local-first para cualquier DJ, sin cuentas, sin dependencias de frontend y sin acceso automático a bibliotecas personales.**
+**Prepara tu set, graba tu sesión y convierte la escucha posterior en ejercicios concretos.** DJ Studio reúne la preparación musical, el análisis de grabaciones y las herramientas de control de biblioteca en una estación de trabajo local. No puntúa tu creatividad ni pretende sustituir la escucha: identifica cambios medidos que pueden ayudarte a revisar tus decisiones.
+
+**[Abrir Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Abrir DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Documentación técnica](docs/SESSION-COACH.md)**
 
 La biblioteca, USB, Camelot y Mix Coach funcionan abriendo `index.html`, sin cuentas ni instalación. Para **normalizar audio de verdad** hace falta el complemento local `normalizer.py` (Python 3.10+, FFmpeg y FFprobe), sin servidor de Internet.
 
@@ -112,7 +144,7 @@ Si un navegador restringe `file://`, los desarrolladores pueden iniciar un servi
 
 ## Privacidad y seguridad
 
-Salvo el motor opcional de normalización que funciona en el ordenador del DJ, el procesamiento de biblioteca se ejecuta en memoria en el navegador. **El USB no se explora por sí solo**: al elegir una carpeta se enumeran nombres, tamaños y rutas relativas mediante el selector de archivos del navegador. Los MP3 no se abren hasta que tú solicitas una medición. La presencia de `exportLibrary.db` indica que existe un archivo OneLibrary, no que su contenido, listas ni cues sean íntegros. La coincidencia de canciones se basa en nombres de archivo o etiquetas leídas expresamente, nunca en hashes ni identificadores OneLibrary; una versión Extended diferente de Original se señala como posible variante, no como coincidencia confirmada. El tamaño máximo de un archivo de lista es 40 MB; para audio individual el límite conservador es 40 MB porque Web Audio descomprime el archivo en memoria. Sin CDN, analíticas, cuentas, cookies ni almacenamiento de biblioteca en `localStorage`. Únicamente el companion opcional utiliza `fetch` contra el mismo origen `127.0.0.1:18766`, con token de sesión y sin CORS público. Las exportaciones voluntarias generan archivos locales; el JSON omite rutas absolutas. El usuario puede compartir datos musicales de su sesión si así lo decide. Para otras personas, un pen solo se escanea después de seleccionar manualmente su carpeta; ningún proceso permanente monitoriza unidades. En modo estático no se transmiten audios. El companion local recibe temporalmente el audio seleccionado dentro del propio ordenador; se borra la copia temporal tras finalizar o cerrar el servicio. Las copias normalizadas quedan solo en la carpeta de salida local.
+Salvo el motor opcional de normalización que funciona en el ordenador del DJ, el procesamiento de biblioteca se ejecuta en memoria en el navegador. **El USB no se explora por sí solo**: al elegir una carpeta se enumeran nombres, tamaños y rutas relativas mediante el selector de archivos del navegador. Los MP3 no se abren hasta que tú solicitas una medición. La presencia de `exportLibrary.db` indica que existe un archivo OneLibrary, no que su contenido, listas ni cues sean íntegros. La coincidencia de canciones se basa en nombres de archivo o etiquetas leídas expresamente, nunca en hashes ni identificadores OneLibrary; una versión Extended diferente de Original se señala como posible variante, no como coincidencia confirmada. El tamaño máximo de un archivo de lista es 40 MB; para la medición indicativa de pistas individuales en Niveles el límite conservador es 40 MB porque Web Audio descomprime el archivo en memoria; Session Coach aplica sus propios límites (220 MiB y 45 minutos). Sin CDN, analíticas, cuentas, cookies ni almacenamiento de biblioteca en `localStorage`. Únicamente el companion opcional utiliza `fetch` contra el mismo origen `127.0.0.1:18766`, con token de sesión y sin CORS público. Las exportaciones voluntarias generan archivos locales; el JSON omite rutas absolutas. El usuario puede compartir datos musicales de su sesión si así lo decide. Para otras personas, un pen solo se escanea después de seleccionar manualmente su carpeta; ningún proceso permanente monitoriza unidades. En modo estático no se transmiten audios. El companion local recibe temporalmente el audio seleccionado dentro del propio ordenador; se borra la copia temporal tras finalizar o cerrar el servicio. Las copias normalizadas quedan solo en la carpeta de salida local.
 
 La webapp **nunca** escribe `master.db`, bases privadas de otro software DJ, OneLibrary, etiquetas ID3 de originales, Hot Cues, tarjetas ni USB. El companion opcional **sí genera copias nuevas normalizadas**, solo por petición y sin sobrescribir los audios originales. Nunca contiene ni distribuye pistas protegidas o portadas de terceros.
 

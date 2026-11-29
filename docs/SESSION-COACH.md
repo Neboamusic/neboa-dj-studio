@@ -4,6 +4,30 @@
 
 [Launch Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)
 
+Session Coach is a performance review and deliberate-practice tool. Rather than guessing which mix is artistically better, it helps you find changes in the recorded audio, listen to their context and document what you want to rehearse next.
+
+![Session Coach desktop: audio timeline, measured metrics, review queue and listening inspector](screenshots/session-coach-desktop.jpg)
+
+*Actual browser screenshot of the playable synthetic demo in v0.5.0-beta.2. No personal recordings or mock data are shown; the demo measurements are computed from generated audio.*
+
+| Workspace area | How to use it |
+|---|---|
+| Input / session | Select or drag a recording onto the workspace, define the BPM range, and analyze it locally. |
+| Metrics | Start with duration, estimated median BPM and RMS; expand the additional measures on mobile. |
+| Timeline | Click or scrub to move through the session, zoom into a passage, or read the current 20-second measurement window. |
+| Review queue | Filter detected measurement changes by category and choose a candidate for focused listening. |
+| Inspector | Read what changed, listen again, repeat the selected interval, and turn the observation into a practice note. |
+| Practice journal and comparison | Save timestamped notes and export or compare reports from similar sessions. |
+
+<div align="center">
+  <img src="screenshots/session-coach-mobile.jpg" alt="Mobile workspace with compact input panel and primary metrics" width="270">
+  <img src="screenshots/session-coach-mobile-timeline.jpg" alt="Mobile timeline, transport and current-window signal readings" width="270">
+</div>
+
+*Responsive controls in a real mobile-sized Chromium viewport. Safari and Firefox remain outside the verified browser scope.*
+
+
+
 ## Workflow / Flujo
 
 1. Record your DJ set from the mixer or supported recorder. Keep the original.
