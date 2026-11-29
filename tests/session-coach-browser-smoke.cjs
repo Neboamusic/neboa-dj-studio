@@ -15,17 +15,23 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
-  const port=server.address().port,base="http://127.0.0.1:"+port;
+  const port=server.address().port,base=process.env.NEBOA_TEST_PUBLIC==="1"?"https://neboamusic.github.io/neboa-dj-studio":"http://127.0.0.1:"+port;
   const chromeBin=process.env.CHROME_BIN||(process.platform==="darwin"?"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome":"google-chrome");
   const chrome=spawn(chromeBin,["--headless=new","--no-first-run","--no-default-browser-check","--disable-sync","--disable-background-networking","--disable-component-update","--disable-extensions","--remote-debugging-port=0","--user-data-dir="+profile,base+"/session-coach.html"],{stdio:"ignore"});
   let ws;
   try{
     const active=path.join(profile,"DevToolsActivePort");
-    for(let i=0;i<100&&!fs.existsSync(active);i++)await wait(100);
-    assert.ok(fs.existsSync(active),"CDP not available");
-    const cdpPort=fs.readFileSync(active,"utf8").split("\n")[0];
-    const pages=await (await fetch("http://127.0.0.1:"+cdpPort+"/json/list")).json();
-    const page=pages.find(p=>p.type==="page"&&p.url.startsWith(base));
+    let cdpPort="",page=null;
+    for(let i=0;i<100;i++){
+      if(fs.existsSync(active))cdpPort=fs.readFileSync(active,"utf8").split("\n")[0];
+      if(/^\d+$/.test(cdpPort))break;await wait(100);
+    }
+    assert.ok(/^\d+$/.test(cdpPort),"CDP not available");
+    for(let i=0;i<120&&!page;i++){
+      try{const pages=await (await fetch("http://127.0.0.1:"+cdpPort+"/json/list")).json();
+        page=pages.find(p=>p.type==="page"&&p.url.startsWith(base));}catch(e){}
+      if(!page)await wait(100);
+    }
     assert.ok(page,"test page missing");
     ws=new WebSocket(page.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{ws.addEventListener("open",resolve,{once:true});ws.addEventListener("error",reject,{once:true});});
@@ -56,11 +62,11 @@ const server=http.createServer((req,res)=>{
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
-    const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length,worker:performance.getEntriesByName(location.origin+'/session-coach-worker.js').length})");
+    const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length,worker:performance.getEntriesByName(new URL('session-coach-worker.js',location.href).href).length})");
     assert.ok(Math.abs(audio.duration-21)<.01);assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
     assert.ok(audio.worker>=1,"worker not fetched");
     assert.deepEqual(errors,[]);
-    const remote=requests.filter(u=>!u.startsWith(base)&&!u.startsWith("blob:")&&!u.startsWith("data:"));
+    const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
     console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
