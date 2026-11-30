@@ -186,9 +186,48 @@ const server=http.createServer((req,res)=>{
       await evaluate("document.getElementById('mentorSlot').value='peak';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("mentor-techno");
       await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('mentorSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("mentor-mobile");
     }
+    // Current session: declare a private map; validate evidence, editing, import, isolation, and UI.
+    await evaluate("document.getElementById('mapDemo').click()");
+    assert.equal(await evaluate("document.querySelectorAll('.map-row').length"),2);
+    assert.ok(await evaluate("document.getElementById('mapInspector').textContent.includes('Vecinas Camelot')&&document.getElementById('mapInspector').textContent.includes('ANTES')&&document.getElementById('mapInspector').textContent.includes('DESPUÉS')"));
+    assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Entrada declarada:')"));
+    await evaluate("document.querySelectorAll('.map-select')[1].click()");
+    assert.ok(await evaluate("document.getElementById('mapCursorContext').textContent.includes('Synthetic reference B')"));
+    await evaluate("document.querySelector('#mapInspector .button.primary').click()");
+    assert.ok(await evaluate("document.getElementById('rangeLabel').textContent.includes('40.0 s')"));
+    const grab=async(id,json=true)=>evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById("+JSON.stringify(id)+").click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;const text=await saved.text();return "+(json?"JSON.parse(text)":"text")+"})()");
+    const privateMap=await grab("mapExport");
+    assert.equal(privateMap.schema,"neboa-session-map/1");assert.equal(privateMap.entries.length,2);
+    assert.equal((await grab("exportReport")).entries,undefined);
+    assert.ok(!(await grab("exportCoachBrief",false)).includes("Synthetic reference"));
+    assert.ok(!(await grab("exportPracticeCSV",false)).includes("Synthetic reference"));
+    await evaluate("document.querySelectorAll('.map-row')[1].querySelector('[aria-label^=Editar]').click();document.getElementById('mapTitle').value='Edited synthetic reference';document.getElementById('mapAdd').click()");
+    assert.equal((await grab("mapExport")).entries[1].title,"Edited synthetic reference");
+    await evaluate("document.getElementById('mapTime').value='40';document.getElementById('mapTitle').value='Duplicate';document.getElementById('mapAdd').click()");
+    assert.ok(await evaluate("document.getElementById('mapStatus').textContent.includes('mismo tiempo')"));
+    assert.equal(await evaluate("document.querySelectorAll('.map-row').length"),2);
+    await evaluate("document.querySelectorAll('.map-row')[1].querySelector('[aria-label^=Quitar]').click()");
+    assert.equal(await evaluate("document.querySelectorAll('.map-row').length"),1);
+    // Import explicit TSV and JSON from synthetic fixtures; no library files.
+    const mapTSV=path.join(profile,"map.tsv");fs.writeFileSync(mapTSV,"time\tartist\ttitle\tbpm\tkey\n0\tFictitious A\tEntry A\t142\t8A\n40\tFictitious B\tEntry B\t144\t9A\n");
+    const mapJSON=path.join(profile,"map.json");fs.writeFileSync(mapJSON,JSON.stringify(privateMap));
+    await evaluate("document.querySelector('.map-row [aria-label^=Quitar]').click()");
+    await setFile("#mapFile",[mapTSV]);await until("document.querySelectorAll('.map-row').length===2");
+    assert.equal((await grab("mapExport")).entries[1].title,"Entry B");
+    await evaluate("document.querySelector('.map-row [aria-label^=Quitar]').click();document.querySelector('.map-row [aria-label^=Quitar]').click()");
+    await setFile("#mapFile",[mapJSON]);await until("document.querySelectorAll('.map-row').length===2");
+    assert.deepEqual(await grab("mapExport"),privateMap);
+    await evaluate("document.querySelectorAll('.map-select')[1].click()");
+    await checkLayout("mapped");
+    if(process.env.NEBOA_SCREENSHOT_DIR){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.getElementById('trackMapSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-desktop");
+      await evaluate("document.getElementById('timelineSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-timeline");
+      await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('trackMapSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-mobile");
+    }
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

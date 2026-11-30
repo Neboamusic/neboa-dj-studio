@@ -34,6 +34,11 @@
 - CLI con perfil, brief local optativo sin integración LLM, benchmark reproducible y documentación para comunidad. Ver [backlog de colaboración](docs/ROADMAP-CONTRIBUTORS.md).
 - Siguen abiertas la detección automática de downbeats/transiciones y su calibración real, contexto de historial Rekordbox documentado, modelo local opcional y traducción de interfaz.
 
+## 1.4. Track Map 0.6.1-beta.1
+
+- Mapa de entradas declaradas, TSV/JSON local, inspector con comparación de ventanas completas del máster y metadatos Camelot/BPM declarados. Rango A/B contextual, notas y mentor diferenciados; exportación privada separada.
+- No se infieren títulos, límites de mezcla, beats exactos ni tonalidad del máster. Integración nativa con historiales documentados y validación real siguen abiertas. [Guía](docs/TRACK-MAP.md).
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

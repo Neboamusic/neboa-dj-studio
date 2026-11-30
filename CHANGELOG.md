@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.6.1-beta.1 · Track Map · 30 noviembre 2026
+
+- Mapa de entradas declaradas por el DJ (tiempo relativo, título, artista, BPM y clave Camelot opcionales); edición, importación TSV y JSON, marcadores de timeline y salto al cursor.
+- Inspector de mezclas: ventanas completas de 20 s cercanas a la entrada, diferencias medidas RMS/graves/BPM si existen ambas, relación de metadatos declarados y ejercicio techno/tech house con rango A/B.
+- Exportación privada separada: ni nombres de mapa ni audio se incorporan al informe estándar o al brief. Validación de límites, duplicados, esquema y duración; la duración no verifica identidad.
+- Plantilla, demo ficticia, documentación y capturas reales; sin reconocimiento automático, cambios de DSP, nuevas dependencias ni escrituras Rekordbox.
+
 ## v0.6.0-beta.1 · Genre Coach · 30 noviembre 2026
 
 - Especialización inicial en techno y tech house: presets BPM editables, cuatro contextos del set y cinco objetivos de práctica. No clasifica género desde audio.

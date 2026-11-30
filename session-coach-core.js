@@ -175,6 +175,90 @@
     lines.push("",plan.limitations,"Only share this text with an external model if you intend to; the application sends nothing.");
     return lines.join("\n")+"\n";
   }
+
+  // Session map is user-declared, separate from DSP and from the default report.
+  const MAP_SCHEMA="neboa-session-map/1", MAX_MAP=500;
+  function mapTime(v){
+    if(typeof v==="number")return v;
+    if(typeof v!=="string"||!v.trim())throw Error("Indica el tiempo de entrada.");
+    const text=v.trim(),parts=text.split(":");
+    if(parts.length===1&&/^\d+(?:\.\d+)?$/.test(text))return Number(text);
+    if(parts.length>=2&&parts.length<=3&&parts.every((x,i)=>i===parts.length-1?/^\d{2}(?:\.\d+)?$/.test(x):/^\d+$/.test(x))){
+      const n=parts.map(Number);if(n.slice(1).some(x=>x>=60))throw Error("Tiempo inválido: usa segundos, mm:ss o hh:mm:ss.");
+      return n.reduce((a,b)=>a*60+b,0);
+    }
+    throw Error("Tiempo inválido: usa segundos, mm:ss o hh:mm:ss.");
+  }
+  function mapEntries(rows,duration){
+    if(!Number.isFinite(duration)||duration<10||duration>86400||!Array.isArray(rows)||rows.length>MAX_MAP)throw Error("Mapa inválido o superior a 500 entradas.");
+    const text=(x,max,required=false)=>{
+      if(x==null)x="";
+      if(typeof x!=="string"||x.length>max||/[\x00-\x1f\x7f]/.test(x))throw Error("Texto de pista inválido o demasiado largo.");
+      x=x.trim();if(required&&!x)throw Error("Indica un título.");return x;
+    };
+    const result=rows.map(row=>{
+      if(!row||typeof row!=="object"||Array.isArray(row))throw Error("Entrada inválida.");
+      const at=mapTime(row.second);
+      if(!Number.isFinite(at)||at<0||at>=duration)throw Error("La entrada debe estar dentro de la grabación.");
+      const second=round(at,3);if(second>=duration)throw Error("Tiempo fuera de la grabación tras redondeo.");
+      let bpm=null;
+      if(row.bpm!=null&&row.bpm!==""){
+        if(typeof row.bpm!=="number"&&!(typeof row.bpm==="string"&&/^\d+(?:\.\d+)?$/.test(row.bpm.trim())))throw Error("BPM de pista inválido.");
+        bpm=Number(row.bpm);if(!Number.isFinite(bpm)||bpm<60||bpm>210)throw Error("BPM de pista: 60–210 o vacío.");bpm=round(bpm,2);
+      }
+      const key=text(row.key,3).toUpperCase();
+      if(key&&!/^(?:[1-9]|1[0-2])[AB]$/.test(key))throw Error("Tonalidad: usa Camelot 1A–12B o vacío.");
+      return {second,artist:text(row.artist,120),title:text(row.title,180,true),bpm,key:key||null};
+    }).sort((a,b)=>a.second-b.second);
+    if(result.some((r,i)=>i>0&&r.second===result[i-1].second))throw Error("Dos entradas tienen el mismo tiempo. Corrige el mapa.");
+    return result;
+  }
+  function parseMapTSV(input,duration){
+    if(typeof input!=="string"||input.length>262144)throw Error("TSV superior a 256 KiB.");
+    const lines=input.replace(/^\uFEFF/,"").split(/\r?\n/).filter(x=>x.trim());
+    if(!lines.length||lines[0].trim().toLowerCase()!=="time\tartist\ttitle\tbpm\tkey")throw Error("Cabecera TSV requerida: time, artist, title, bpm, key (tabuladores).");
+    if(lines.length>MAX_MAP+1)throw Error("Máximo 500 entradas.");
+    return mapEntries(lines.slice(1).map((line,i)=>{
+      const cells=line.split("\t");if(cells.length!==5)throw Error("TSV: cinco columnas en fila "+(i+2)+".");
+      return {second:cells[0],artist:cells[1],title:cells[2],bpm:cells[3],key:cells[4]};
+    }),duration);
+  }
+  function exportMap(entries,duration){
+    return {schema:MAP_SCHEMA,durationSec:duration,provenance:"user-declared",entries:mapEntries(entries,duration)};
+  }
+  function importMap(value,duration){
+    if(!value||value.schema!==MAP_SCHEMA||value.provenance!=="user-declared"||!Number.isFinite(value.durationSec)||Math.abs(value.durationSec-duration)>.01)throw Error("Mapa incompatible: duración o esquema distinto. Confirma la grabación original.");
+    return mapEntries(value.entries,duration);
+  }
+  function mapRelation(a,b){
+    if(!a||!b)return "Sin tonalidad declarada de ambas pistas.";
+    if(a===b)return "Misma clave Camelot declarada.";
+    const n=parseInt(a,10),m=parseInt(b,10),d=Math.min((n-m+12)%12,(m-n+12)%12),la=a.slice(-1),lb=b.slice(-1);
+    if(n===m&&la!==lb)return "Relativa mayor/menor según metadatos declarados.";
+    if(d===1&&la===lb)return "Vecinas Camelot según metadatos declarados.";
+    return "Cruce Camelot: comprueba el solapamiento por oído.";
+  }
+  function mapTransition(report,entries,index,context={}){
+    const c=coachContext(context);
+    if(!Number.isInteger(index)||index<1||index>=entries.length)throw Error("Selecciona una entrada con pista anterior.");
+    const prev=entries[index-1],next=entries[index],at=next.second;
+    // Compare only complete adjacent windows within 40 seconds and between
+    // declared entry marks. They still describe the mixed master, not decks.
+    const left=Math.max(prev.second,at-40),right=Math.min(entries[index+1]?.second??report.durationSec,at+40);
+    const full=w=>Math.abs(w.endSec-w.startSec-20)<1e-6;
+    const before=report.timeline.filter(w=>full(w)&&w.startSec>=left-1e-6&&w.endSec<=at+1e-6).at(-1)||null;
+    const after=report.timeline.find(w=>full(w)&&w.startSec>=at-1e-6&&w.endSec<=right+1e-6)||null;
+    const delta=before&&after?{rmsDb:round(after.rmsDbfs-before.rmsDbfs,2),bassPp:before.lowBandRatio==null||after.lowBandRatio==null?null:round((after.lowBandRatio-before.lowBandRatio)*100,1),bpm:before.bpm==null||after.bpm==null?null:round(after.bpm-before.bpm,1)}:null;
+    const startSec=Math.max(prev.second,at-20),endSec=Math.min(entries[index+1]?.second??report.durationSec,at+20);
+    const related=report.findings.map((f,i)=>({f,i})).filter(({f})=>f.endSec>startSec&&f.startSec<endSec).map(({i})=>i);
+    const technique=c.genre==="techno"?"Ensaya el relevo de kick/rumble y de una textura a la vez. Compara 16 y 32 compases sin imponer una subida de volumen.":c.genre==="tech-house"?"Ensaya dos relevos de bajo manteniendo el pocket; deja espacio a hooks y percusión y comprueba el cambio de frase.":"Repite el relevo de bajos y escucha la continuidad de las dos pistas.";
+    return {index,at,prev,next,startSec,endSec,before,after,delta,related,
+      keyAdvice:mapRelation(prev.key,next.key),trackBpmDelta:prev.bpm===null||next.bpm===null?null:round(next.bpm-prev.bpm,2),technique,
+      slotAdvice:SLOT_TIPS[c.genre][c.slot],limitations:"Entradas declaradas, no identificación de audio ni límites de mezcla. Ventanas completas del máster; BPM/key de pista no equivalen a tempo/tonalidad durante la mezcla."};
+  }
+  function mapCandidates(entries,start,end){
+    return entries.filter(e=>e.second>=start&&e.second<end);
+  }
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
@@ -258,5 +342,5 @@
         timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates};
 });

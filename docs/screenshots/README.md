@@ -30,3 +30,10 @@ e9fc7a7317a8323117e53e4014f8501e453f914f8fc8753e587d8161d7260b39  v060/mentor-mo
 5805fb8caf5d5d54be9f29cec7fd1201da00b8a1425383f4a68a22518f3fdf4d  v060/mentor-tech-house.jpg
 f9ca1e55070929901982cddc49b161d3bfb042974a660b8aedd0e2e2e8887205  v060/mentor-techno.jpg
 d7404b555f03dbcff1665564fd07334a206587801620adc01d78e566af7836da  v060/timeline-mobile.jpg
+
+## Track Map v0.6.1-beta.1
+
+Real Chromium candidate screenshots of the generated demo and two explicitly fictional declared labels. Desktop inspector and timeline (1440 × 1100), mobile map (390 × 844). No real DJ recordings, track data or personal paths.
+ab8d5ccb6fad2dce960a859101df08545c3595e2c3547c3226addf9034c421b4  v061/track-map-desktop.jpg
+cf13a9b379ec14569dac73e433ecbcd67a2011d0ce5646913702d855e68c743f  v061/track-map-mobile.jpg
+9f3cac5c6529144017c82a2d6d618bbb0e56baf04a5a08fdbed99b1f76783ad8  v061/track-map-timeline.jpg

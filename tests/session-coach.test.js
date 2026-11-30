@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -186,4 +186,43 @@ test("techno and tech house synthetic tempo benchmark across declared presets",(
       assert.ok(Math.abs(r.summary.bpm-bpm)<=1.5&&r.summary.bpm!==null,genre+" "+bpm+" "+JSON.stringify(r.summary));
     }
   }
+});
+
+test("track map accepts only declared times and bounded metadata, sorts without guessing",()=>{
+  assert.equal(mapTime("01:02.5"),62.5);assert.equal(mapTime("1:01:02"),3662);
+  assert.throws(()=>mapTime("1:62"));assert.throws(()=>mapTime("1e3"));
+  const rows=[{second:"00:40",title:"Synthetic B",bpm:"142",key:"9a",privatePath:"discard"},{second:0,title:"Synthetic A"}];
+  const m=mapEntries(rows,80);
+  assert.deepEqual(m,[{second:0,artist:"",title:"Synthetic A",bpm:null,key:null},{second:40,artist:"",title:"Synthetic B",bpm:142,key:"9A"}]);
+  for(const entry of [{second:80,title:"A"},{second:-1,title:"A"},{second:1,title:""},{second:1,title:"A",key:"13A"},{second:1,title:"A",bpm:true},{second:1,title:"A\nB"}])assert.throws(()=>mapEntries([entry],80));
+  assert.throws(()=>mapEntries([rows[1],rows[1]],80));
+});
+test("TSV track map is strict, JSON roundtrip is separate and duration is not identity",()=>{
+  const text="\uFEFFtime\tartist\ttitle\tbpm\tkey\r\n00:00\tSynthetic A\tAlpha\t142\t8A\r\n00:40\tSynthetic B\tBeta\t144\t9A\r\n";
+  const m=parseMapTSV(text,80);assert.equal(m.length,2);
+  const x=exportMap(m,80);assert.equal(x.provenance,"user-declared");assert.deepEqual(importMap({...x,privatePath:"discard"},80),m);
+  assert.throws(()=>importMap(x,81));assert.throws(()=>importMap({...x,provenance:"detected"},80));
+  assert.throws(()=>parseMapTSV("artist,title\nA,B",80));assert.throws(()=>parseMapTSV("time\tartist\ttitle\tbpm\tkey\n0\tA\tB",80));
+  assert.throws(()=>parseMapTSV("time\tartist\ttitle\tbpm\tkey\n0\tA\tB\t142\t8A\n0\tA\tC\t142\t8A",80));
+});
+test("transition context uses complete nearby windows and separates metadata from master measurements",()=>{
+  const r={durationSec:80,timeline:[
+    {startSec:0,endSec:20,rmsDbfs:-16,lowBandRatio:.5,bpm:142},
+    {startSec:20,endSec:40,rmsDbfs:-15,lowBandRatio:.6,bpm:142},
+    {startSec:40,endSec:60,rmsDbfs:-20,lowBandRatio:.4,bpm:143},
+    {startSec:60,endSec:80,rmsDbfs:-19,lowBandRatio:.4,bpm:143}
+  ],findings:[{startSec:20,endSec:60},{startSec:0,endSec:20}]};
+  const m=mapEntries([{second:0,title:"A",bpm:140,key:"12A"},{second:40,title:"B",bpm:144,key:"1A"}],80);
+  const t=mapTransition(r,m,1,{genre:"techno",slot:"peak"});
+  assert.equal(t.before.startSec,20);assert.equal(t.after.startSec,40);
+  assert.deepEqual(t.delta,{rmsDb:-5,bassPp:-20,bpm:1});
+  assert.equal(t.trackBpmDelta,4);assert.match(t.keyAdvice,/Vecinas/);
+  assert.deepEqual(t.related,[0]);assert.deepEqual([t.startSec,t.endSec],[20,60]);
+  assert.match(t.technique,/rumble/);
+  assert.match(mapTransition(r,m,1,{genre:"tech-house"}).technique,/pocket/);
+  assert.equal(mapRelation("8A","8B").includes("Relativa"),true);assert.match(mapRelation(null,"8A"),/Sin tonalidad/);
+  assert.deepEqual(mapCandidates(m,20,60),[m[1]]);
+  const close=mapEntries([{second:30,title:"A"},{second:35,title:"B"},{second:41,title:"C"}],80);
+  const sparse=mapTransition(r,close,1);assert.equal(sparse.delta,null);assert.equal(sparse.before,null);assert.equal(sparse.after,null);assert.equal(sparse.trackBpmDelta,null);
+  assert.throws(()=>mapTransition(r,m,0));
 });

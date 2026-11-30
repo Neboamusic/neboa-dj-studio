@@ -7,6 +7,7 @@
   let file=null,url=null,report=null,marks=[],job=0,busy=false,previous=null,abortPending=null;
   let cursor=0,zoom=1,viewStart=0,selected=null,loop=false,demo=false,activeReportMode="MEDICIÓN LOCAL",chartFrame=0,loopIn=null,loopOut=null,reviewed=new Set(),chartMode="energy",findingPage=0;
   let context=SessionCoach.coachContext({genre:"techno"});
+  let trackMap=[],mapSelected=-1,mapEditing=-1;
   const types={level:"NIVEL",energy:"ENERGÍA",bass:"GRAVES",tempo:"TEMPO",pulse:"PULSO"};
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const duration=()=>report?.durationSec||0;
@@ -32,7 +33,7 @@
       const box=$("cursorReadout"),key=String(w.startSec);
       if(box.dataset.window!==key){box.dataset.window=key;box.replaceChildren(...fields.map(([k,v])=>{const a=el("span");a.append(el("small",k),el("b",v));return a;}));}
     }
-    $("markCurrent").disabled=false;scheduleDraw();
+    updateMapCursor();$("markCurrent").disabled=false;scheduleDraw();
   };
   function scheduleDraw(){if(chartFrame)return;chartFrame=requestAnimationFrame(()=>{chartFrame=0;if(report)draw(report);});}
   function playSafe(){return media.play().catch(e=>{if(e.name!=="AbortError")msg("No se pudo reproducir: "+e.message);});}
@@ -69,7 +70,7 @@
   const time=s=>{const n=Math.max(0,Math.floor(s)),m=Math.floor(n/60),ss=String(n%60).padStart(2,"0");return m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+ss:m+":"+ss;};
   const display=(v,suffix="")=>v===null||v===undefined?"—":String(v)+suffix;
   const msg=s=>{status.textContent=s;};
-  function enable(){ $("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("markCurrent").disabled=!report;updateTransport(); }
+  function enable(){ $("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief","mapFile","mapAdd","mapDemo","mapUseCursor","mapCancelEdit"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("mapExport").disabled=busy||!report||!trackMap.length;$("markCurrent").disabled=!report;updateTransport(); }
   function cancel(){if(!busy)return;job++;$("cancelAnalysis").disabled=true;msg("Cancelando el análisis…");if(abortPending)abortPending();}
   function start(){if(busy)return null;media.pause();sourceExpanded(true);busy=true;const id=++job;progress.hidden=false;progress.value=0;enable();return id;}
   const alive=id=>{if(id!==job)throw Error("cancelled");};
@@ -101,7 +102,7 @@
     if(busy)cancel();
     if(url)URL.revokeObjectURL(url);
     media.pause();media.removeAttribute("src");media.load();media.hidden=true;url=null;file=f||null;
-    report=null;marks=[];previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
+    report=null;trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
     $("workspace").classList.remove("has-report");sourceExpanded(true);
     $("fileName").textContent=file?file.name:"Arrastra un audio o selecciónalo desde tu equipo.";
     if(file){url=URL.createObjectURL(file);media.src=url;msg("Archivo local seleccionado: "+file.name);}
@@ -118,13 +119,13 @@
     if(busy)return;
     syncContext({...context,genre:$("sourceGenre").value});
     const g=SessionCoach.GENRES[context.genre];$("minBpm").value=g.minBpm;$("maxBpm").value=g.maxBpm;
-    if(report){report.coachContext={...context};renderMentor();if(selected)renderInspector(selected);}
+    if(report){report.coachContext={...context};renderMentor();if(selected)renderInspector(selected);renderMap();}
   });
   for(const id of ["mentorGenre","mentorSlot","mentorGoal"])$(id).addEventListener("change",()=>{
     if(!report||busy)return;
     syncContext({genre:$("mentorGenre").value,slot:$("mentorSlot").value,goal:$("mentorGoal").value});
     report.coachContext={...context};$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);
-    renderMentor();if(selected)renderInspector(selected);
+    renderMentor();if(selected)renderInspector(selected);renderMap();
   });
   $("sourceEdit").addEventListener("click",()=>sourceExpanded($("sourceExpanded").hidden));
   $("moreMetrics").addEventListener("click",()=>{
@@ -132,7 +133,12 @@
     $("moreMetrics").setAttribute("aria-expanded",String(!collapsed));
     $("moreMetrics").textContent=collapsed?"Más métricas ＋":"Menos métricas −";
   });
-  $("sessionFile").addEventListener("change",()=>choose($("sessionFile").files[0]));
+  $("sessionFile").addEventListener("change",()=>{
+    if(trackMap.length&&!window.confirm("Cambiar de grabación vacía el mapa actual. ¿Continuar? Guarda el mapa privado antes si lo necesitas.")){
+      $("sessionFile").value="";return;
+    }
+    choose($("sessionFile").files[0]);
+  });
   media.addEventListener("loadedmetadata",enable);
   media.volume=.8;
   media.addEventListener("play",updateTransport);media.addEventListener("pause",updateTransport);media.addEventListener("ended",()=>{if(loop&&validRange()){media.currentTime=loopIn;playSafe();}updateTransport();});
@@ -159,7 +165,7 @@
   const drop=$("dropzone");
   for(const name of ["dragenter","dragover"])drop.addEventListener(name,e=>{e.preventDefault();if(!busy)drop.classList.add("dragover");});
   for(const name of ["dragleave","drop"])drop.addEventListener(name,e=>{e.preventDefault();drop.classList.remove("dragover");});
-  drop.addEventListener("drop",e=>{if(busy)return;const f=e.dataTransfer?.files?.[0];if(f){$("sessionFile").value="";choose(f);}});
+  drop.addEventListener("drop",e=>{if(busy)return;const f=e.dataTransfer?.files?.[0];if(f){if(trackMap.length&&!window.confirm("Cambiar de grabación vacía el mapa actual. ¿Continuar?"))return;$("sessionFile").value="";choose(f);}});
   for(const id of ["waveCanvas","energyChart"])$(id).addEventListener("click",e=>{
     if(!report)return;const canvas=$(id),rect=canvas.getBoundingClientRect(),g=chartGeometry(canvas),fraction=clamp(((e.clientX-rect.left)/rect.width*g.width-g.left)/g.span,0,1);
     seek(viewStart+fraction*duration()/zoom);
@@ -236,11 +242,11 @@
       if(b.sampleRate!==SessionCoach.RATE||b.duration>MAX_SECONDS||b.numberOfChannels>2)throw Error("Audio fuera de límites (16 kHz, mono/estéreo, 45 min). Usa el CLI.");
       msg("Midiendo el pulso y la energía…");
       const result=await processAudio(b,opts,id);alive(id);
-      result.sourceMode="recording";result.analysisMode="browser";result.coachContext={...context};activeReportMode="MEDICIÓN LOCAL";render(result,[]);end(id,"Análisis finalizado. Escucha los intervalos y guarda tu informe si quieres.");
+      result.sourceMode="recording";result.analysisMode="browser";result.coachContext={...context};activeReportMode="MEDICIÓN LOCAL";render(result,[],{preserveMap:true});end(id,"Análisis finalizado. Escucha los intervalos y guarda tu informe si quieres.");
     }catch(e){end(id,"No se pudo completar: "+e.message);}finally{if(audioContext&&typeof audioContext.close==="function")audioContext.close().catch(()=>{});}
   });
   $("demoSession").addEventListener("click",async()=>{
-    if(busy)return;choose(null);$("sessionFile").value="";
+    if(busy)return;if(trackMap.length&&!window.confirm("La demo vacía el mapa actual. ¿Continuar?"))return;choose(null);$("sessionFile").value="";
     const id=start();try{
       const opts=options(),core=new SessionCoach.Analyzer(opts),pcm=new Float32Array(SessionCoach.RATE*80);
       // Original synthetic tone bursts; no copyrighted music, no audio file.
@@ -289,10 +295,12 @@
       exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),coachContext,...(r.coachRevision?{coachRevision:r.coachRevision}:{}),reviewed:(r.reviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
   }
   async function readReport(f){if(!f||f.size>16*1024*1024)throw Error("JSON ausente o demasiado grande.");return validate(JSON.parse(await f.text()));}
-  $("reportFile").addEventListener("change",async()=>{try{const r=await readReport($("reportFile").files[0]);media.pause();let linked=false;if(file&&r.sourceMode!=="synthetic"){try{const d=await meta();linked=Math.abs(d-r.durationSec)<=2;}catch(e){}}if(!linked){choose(null);$("sessionFile").value="";}activeReportMode=r.sourceMode==="synthetic"?"DEMO IMPORTADA":"INFORME IMPORTADO";demo=r.sourceMode==="synthetic";render(r,r.marks||[]);msg(linked?"Informe importado con audio de duración compatible. Comprueba que sea exactamente la misma grabación.":"Informe importado sin audio. Para escuchar, selecciona primero la grabación y vuelve a importar su JSON.");}catch(e){msg(e.message);}finally{$("reportFile").value="";}});
+  $("reportFile").addEventListener("change",async()=>{try{const r=await readReport($("reportFile").files[0]);if(trackMap.length&&!window.confirm("Importar un informe vacía el mapa actual. ¿Continuar? Guarda el mapa privado si lo necesitas."))return;media.pause();let linked=false;if(file&&r.sourceMode!=="synthetic"){try{const d=await meta();linked=Math.abs(d-r.durationSec)<=2;}catch(e){}}if(!linked){choose(null);$("sessionFile").value="";}activeReportMode=r.sourceMode==="synthetic"?"DEMO IMPORTADA":"INFORME IMPORTADO";demo=r.sourceMode==="synthetic";render(r,r.marks||[]);msg(linked?"Informe importado con audio de duración compatible. Comprueba que sea exactamente la misma grabación.":"Informe importado sin audio. Para escuchar, selecciona primero la grabación y vuelve a importar su JSON.");}catch(e){msg(e.message);}finally{$("reportFile").value="";}});
   function renderInspector(f){
     const box=$("findingInspector"),advice=SessionCoach.findingAdvice(f,context);
     box.replaceChildren(el("div",time(f.startSec)+" — "+time(f.endSec),"inspector-time"),el("h3",Object.hasOwn(types,f.kind)?types[f.kind]:f.kind),el("p",f.detail),el("h3",advice.title),el("p",advice.exercise),el("p","Comprueba: "+advice.check));
+    const declared=SessionCoach.mapCandidates(trackMap,f.startSec,f.endSec);
+    if(declared.length)box.append(el("p","Entradas declaradas en este intervalo: "+declared.slice(0,3).map(e=>time(e.second)+" · "+e.title).join(" / ")+(declared.length>3?" …":"")+". No confirma la identidad de audio.","map-context-note"));
   }
   function selectFinding(f,scroll=false){
     selected=f;setRange(f.startSec,f.endSec);seek(f.startSec);renderInspector(f);
@@ -330,7 +338,11 @@
     for(const t of plan.tasks){
       const card=el("article",undefined,"mentor-task"+(t.type==="manual"?" manual":""));
       card.append(el("div",t.type==="measured"?"REVISAR · "+time(t.startSec)+"–"+time(t.endSec):"PRÁCTICA MANUAL · NO DETECTADA","eyebrow"),el("h3",t.title));
-      if(t.type==="measured")card.append(el("p",t.evidence,"coach-evidence"));
+      if(t.type==="measured"){
+        card.append(el("p",t.evidence,"coach-evidence"));
+        const declared=SessionCoach.mapCandidates(trackMap,t.startSec,t.endSec);
+        if(declared.length)card.append(el("p","Entrada declarada: "+declared.slice(0,2).map(e=>time(e.second)+" · "+e.title).join(" / ")+(declared.length>2?" …":"")+". Verifica de oído.","map-context-note"));
+      }
       card.append(el("p",t.exercise),el("p",t.context));
       const check=el("p",undefined,"coach-check");check.append(el("b","Cómo comprobarlo: "),document.createTextNode(t.check));card.append(check);
       const actions=el("div",undefined,"mentor-task-actions");
@@ -360,8 +372,122 @@
       setRange(r.startSec,r.endSec);seek(r.startSec);$("phraseStatus").textContent=r.bars+" compases a "+r.bpm+" BPM ≈ "+r.seconds.toFixed(2)+" s. Inicio manual; Loop no está cuantizado.";
     }catch(e){$("phraseStatus").textContent=e.message;}
   });
-  function render(r,notes){
-    report=r;syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
+
+  const mapMsg=t=>{$("mapStatus").textContent=t;};
+  const mapLabel=e=>e.artist?e.artist+" — "+e.title:e.title;
+  function resetMapForm(){
+    mapEditing=-1;
+    for(const id of ["mapTitle","mapArtist","mapBpm","mapKey"])$(id).value="";
+    $("mapTime").value="";$("mapAdd").textContent="Añadir entrada ＋";$("mapCancelEdit").hidden=true;
+  }
+  function updateMapCursor(){
+    const box=$("mapCursorContext");
+    box.hidden=!trackMap.length;$("mapLegend").hidden=!trackMap.length;
+    if(!trackMap.length){box.textContent="";return;}
+    let current=null;for(const e of trackMap){if(e.second>cursor)break;current=e;}
+    const text=current?"Última entrada declarada: "+time(current.second)+" · "+mapLabel(current)+" (no identifica el audio).":"Antes de la primera entrada declarada.";
+    if(box.textContent!==text)box.textContent=text;
+  }
+  function downloadLocal(data,name,mime){
+    const u=URL.createObjectURL(new Blob([data],{type:mime})),a=el("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+  }
+  function renderMapInspector(){
+    const box=$("mapInspector");box.replaceChildren(el("div","TRANSITION / CONTEXT","eyebrow"));
+    if(mapSelected<0||!trackMap[mapSelected]){
+      box.append(el("h3","Escucha contextual"),el("p","Añade al menos dos entradas y selecciona una mezcla para consultar las ventanas de audio antes y después, los metadatos declarados y un ejercicio específico."));
+      return;
+    }
+    const e=trackMap[mapSelected];
+    if(mapSelected===0){box.append(el("h3",mapLabel(e)),el("p","Primera entrada declarada · "+time(e.second)+". No hay pista anterior anotada."));return;}
+    const t=SessionCoach.mapTransition(report,trackMap,mapSelected,context);
+    box.append(el("h3",mapLabel(t.prev)+" → "+mapLabel(t.next)),el("p","Entrada marcada "+time(t.at)+" · contexto de escucha "+time(t.startSec)+"–"+time(t.endSec)+". No son límites de mezcla detectados."));
+    const fmt=v=>v===null?"—":(v>0?"+":"")+v;
+    box.append(el("p","Metadatos declarados · "+(t.prev.bpm??"—")+" → "+(t.next.bpm??"—")+" BPM de pista · Δ "+fmt(t.trackBpmDelta)+" BPM. "+(t.prev.key??"—")+" → "+(t.next.key??"—")+". "+t.keyAdvice));
+    const win=(label,w)=>label+": "+(w?time(w.startSec)+"–"+time(w.endSec)+" · "+w.rmsDbfs+" dBFS · graves "+(w.lowBandRatio==null?"—":Math.round(w.lowBandRatio*100)+"%")+" · BPM "+(w.bpm??"—"):"sin ventana completa cercana");
+    box.append(el("p",win("ANTES",t.before),"map-evidence"),el("p",win("DESPUÉS",t.after),"map-evidence"));
+    box.append(el("p",t.delta?"Cambio medido en máster: RMS "+fmt(t.delta.rmsDb)+" dB · graves "+fmt(t.delta.bassPp)+" pp · BPM "+fmt(t.delta.bpm)+". No atribuye el cambio a una pista.":"No hay dos ventanas completas comparables próximas a esta entrada; escucha y evalúa por oído."));
+    box.append(el("p",t.related.length+" avisos de escucha coinciden con este contexto. No confirma un error."),el("h3","Ejercicio para "+SessionCoach.GENRES[context.genre].label),el("p",t.technique),el("p",t.slotAdvice));
+    const actions=el("div",undefined,"map-file-actions"),listen=el("button","Preparar A/B →","button primary compact"),note=el("button","Preparar nota ＋","button secondary compact");
+    listen.type=note.type="button";listen.disabled=t.endSec-t.startSec<1;
+    listen.addEventListener("click",()=>{setRange(t.startSec,t.endSec);seek(t.startSec);$("timelineTitle").scrollIntoView({block:"start"});});
+    note.addEventListener("click",()=>{$("markSecond").value=Math.round(t.at*10)/10;$("markNote").value=("Mezcla en "+time(t.at)+": "+t.technique).slice(0,400);$("markNote").focus();});
+    actions.append(listen,note);box.append(actions,el("p",t.limitations));
+  }
+  function renderMap(){
+    if(!report)return;
+    const box=$("mapList");box.replaceChildren();
+    $("mapCount").textContent=trackMap.length+" entradas";
+    $("mapExport").disabled=busy||!trackMap.length;
+    $("mapDemo").hidden=report.sourceMode!=="synthetic"||trackMap.length>0;
+    for(const [i,e] of trackMap.entries()){
+      const row=el("div",undefined,"map-row"+(i===mapSelected?" active":""));
+      const choose=el("button",undefined,"map-select");choose.type="button";choose.setAttribute("aria-pressed",String(i===mapSelected));
+      choose.append(el("small",time(e.second)+(e.second%1?(e.second%1).toFixed(3).slice(1):"")+" · DECLARADA"),el("strong",mapLabel(e)),el("span",(e.bpm??"—")+" BPM · "+(e.key??"—")));
+      choose.addEventListener("click",()=>{
+        if(busy)return;mapSelected=i;seek(e.second);
+        for(const [j,item] of Array.from(box.querySelectorAll(".map-row")).entries()){
+          item.classList.toggle("active",j===i);item.querySelector(".map-select").setAttribute("aria-pressed",String(j===i));
+        }
+        renderMapInspector();scheduleDraw();
+      });
+      const edit=el("button","Editar","button compact secondary");edit.type="button";edit.setAttribute("aria-label","Editar entrada "+(i+1));edit.addEventListener("click",()=>{
+        if(busy)return;mapEditing=i;$("mapTime").value=e.second;$("mapTitle").value=e.title;$("mapArtist").value=e.artist;$("mapBpm").value=e.bpm??"";$("mapKey").value=e.key??"";$("mapAdd").textContent="Guardar edición";$("mapCancelEdit").hidden=false;$("mapTitle").focus();
+      });
+      const remove=el("button","Quitar","button compact secondary");remove.type="button";remove.setAttribute("aria-label","Quitar entrada "+(i+1));remove.addEventListener("click",()=>{
+        if(busy)return;trackMap=trackMap.filter((_,n)=>n!==i);mapSelected=-1;resetMapForm();mapChanged("Entrada retirada del mapa; el audio no cambia.");
+      });
+      row.append(choose,edit,remove);box.append(row);
+    }
+    if(!trackMap.length)box.append(el("p","Sin entradas. Usa el cursor y añade un título, o importa una lista con tiempos.","compare-empty"));
+    renderMapInspector();updateMapCursor();scheduleDraw();
+  }
+  function mapChanged(message){
+    renderMap();renderMentor();if(selected)renderInspector(selected);mapMsg(message);
+  }
+  $("mapUseCursor").addEventListener("click",()=>{$("mapTime").value=String(Math.round(cursor*100)/100);});
+  $("mapCancelEdit").addEventListener("click",resetMapForm);
+  $("mapAdd").addEventListener("click",()=>{
+    if(!report||busy)return;
+    try{
+      const row={second:$("mapTime").value,artist:$("mapArtist").value,title:$("mapTitle").value,bpm:$("mapBpm").value,key:$("mapKey").value},candidate=trackMap.filter((_,i)=>i!==mapEditing);
+      const wasEditing=mapEditing>=0;
+      trackMap=SessionCoach.mapEntries([...candidate,row],duration());
+      mapSelected=trackMap.findIndex(e=>e.second===Number(SessionCoach.mapTime(row.second).toFixed(3)));
+      resetMapForm();mapChanged(wasEditing?"Entrada actualizada.":"Entrada declarada añadida.");
+    }catch(e){mapMsg(e.message);}
+  });
+  $("mapTemplate").addEventListener("click",()=>{
+    downloadLocal("time\tartist\ttitle\tbpm\tkey\n","neboa-map-template.tsv","text/tab-separated-values;charset=utf-8");
+    mapMsg("Plantilla vacía descargada. Añade tiempos relativos a la grabación, no rutas ni datos privados innecesarios.");
+  });
+  $("mapExport").addEventListener("click",()=>{
+    if(!report||!trackMap.length||busy)return;
+    downloadLocal(JSON.stringify(SessionCoach.exportMap(trackMap,duration()),null,2),"neboa-private-track-map.json","application/json");
+    mapMsg("Mapa privado exportado por separado: contiene los nombres y tiempos que has introducido. No se ha enviado nada.");
+  });
+  $("mapFile").addEventListener("change",async()=>{
+    const f=$("mapFile").files[0],sourceReport=report;
+    try{
+      if(!f||!report||busy)return;
+      const json=f.name.toLowerCase().endsWith(".json");
+      if(f.size>(json?1048576:262144))throw Error(json?"Mapa JSON superior a 1 MiB.":"TSV superior a 256 KiB.");
+      const text=await f.text();
+      if(sourceReport!==report||busy)throw Error("La sesión ha cambiado. Vuelve a seleccionar el mapa.");
+      const imported=json?SessionCoach.importMap(JSON.parse(text),duration()):SessionCoach.parseMapTSV(text,duration());
+      if(!imported.length)throw Error("El archivo no contiene entradas.");
+      if(trackMap.length&&!window.confirm("¿Reemplazar las "+trackMap.length+" entradas del mapa actual? Guarda primero una copia si la necesitas."))return;
+      trackMap=imported;mapSelected=-1;resetMapForm();mapChanged("Mapa importado. Confirma los instantes y que corresponde a esta grabación; la duración no verifica identidad.");
+    }catch(e){mapMsg(e.message);}finally{$("mapFile").value="";}
+  });
+  $("mapDemo").addEventListener("click",()=>{
+    if(!report||busy||report.sourceMode!=="synthetic"||trackMap.length)return;
+    const d=duration(),bpm=context.genre==="tech-house"?128:145;
+    trackMap=SessionCoach.mapEntries([{second:0,artist:"Fictitious Artist A",title:"Synthetic reference A",bpm,key:"8A"},{second:d/2,artist:"Fictitious Artist B",title:"Synthetic reference B",bpm,key:"9A"}],d);
+    mapSelected=1;mapChanged("Mapa ficticio: las dos referencias son inventadas para demostrar la interfaz. El audio sigue siendo una señal sintética, no dos pistas.");
+  });
+  function render(r,notes,{preserveMap=false}={}){
+    const retained=preserveMap?trackMap.filter(e=>e.second<r.durationSec):[];
+    report=r;trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
     $("zoomLabel").textContent="1×";$("cursorReadout").dataset.window="";$("coachCompare").replaceChildren(el("p","Aún no hay una sesión anterior.","compare-empty"));$("previousReport").value="";
     $("coachResults").hidden=false;$("coachEmpty").hidden=true;
     $("reportTitle").textContent=demo?"Sesión de demostración":file?file.name:"Análisis de sesión";
@@ -379,7 +505,7 @@
     const rows=r.timeline.map(w=>{const tr=el("tr");for(const v of [time(w.startSec)+"–"+time(w.endSec),display(w.rmsDbfs," dB"),w.lowBandRatio===null?"—":Math.round(w.lowBandRatio*100)+"%",display(w.bpm),display(w.regularity),display(w.samplePeakDbfs," dBFS"),display(w.nearFullScalePct,"%")])tr.append(el("td",v));return tr;});
     $("windowRows").replaceChildren(...rows);
     $("findingFilter").value="all";$("reviewFilter").value="all";findingPage=0;setChartMode("energy");setRange(null,null);updateReview();$("findingInspector").replaceChildren(el("p","Selecciona un momento de revisión para ver su contexto."));$("markFinding").disabled=true;
-    renderFindings();if(r.findings.length){selectFinding(r.findings[0]);}renderMentor();
+    renderFindings();if(r.findings.length){selectFinding(r.findings[0]);}renderMentor();renderMap();
     $("coachLimits").replaceChildren(...r.limitations.map(x=>el("li",x)));
     $("markSecond").max=r.durationSec;$("markSecond").value=0;renderMarks();seek(0);enable();
   }
@@ -393,6 +519,10 @@
       for(let i=0;i<=divisions;i++){const x=g.left+i*g.span/divisions;c.beginPath();c.moveTo(x,0);c.lineTo(x,g.height);c.stroke();}
       c.save();c.beginPath();c.rect(g.left,0,g.span,g.height);c.clip();
       for(const f of r.findings.slice(0,3000)){if(f.endSec<start||f.startSec>end)continue;c.fillStyle=f===selected?"rgba(187,173,255,.19)":"rgba(241,191,128,.065)";c.fillRect(px(g,f.startSec),0,Math.max(1,px(g,f.endSec)-px(g,f.startSec)),g.height);}
+      for(const entry of trackMap){
+        if(entry.second<start||entry.second>end)continue;
+        const x=px(g,entry.second);c.strokeStyle="#8ce5d2";c.lineWidth=1;c.setLineDash([2,4]);c.beginPath();c.moveTo(x,0);c.lineTo(x,g.height);c.stroke();c.setLineDash([]);c.fillStyle="#8ce5d2";c.fillRect(x-2,0,4,8);
+      }
       if(validRange()&&loopOut>=start&&loopIn<=end){
         c.fillStyle="rgba(140,229,210,.08)";c.fillRect(px(g,loopIn),0,px(g,loopOut)-px(g,loopIn),g.height);
         c.strokeStyle="#8ce5d2";c.setLineDash([4,3]);for(const at of [loopIn,loopOut]){const x=px(g,at);c.beginPath();c.moveTo(x,0);c.lineTo(x,g.height);c.stroke();}c.setLineDash([]);
