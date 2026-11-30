@@ -45,3 +45,9 @@ c8551387cd477253fca357dd70d6f54a0935eb6fa60c9bccee5eee9417051a22  v070/minute-co
 47d8aef0d14eaa5f88e3bcd642ca22745df42391855752c1b09918ea52c1e0b8  v070/minute-coach-house.jpg
 d7ec82116d917fbfce3167461f767775827c6143b4abada0236eb6f817adba32  v070/minute-coach-mobile-advice.jpg
 ff4ad8abd32d6b0ef5da405be2b676b0db321587217b9ca5059a3a0424ca549f  v070/minute-coach-mobile.jpg
+
+## Retake Lab v0.8.0-beta.1
+
+Actual Chromium desktop and mobile captures of two generated 60-second WAVs with a known gain difference. No real DJ recordings, track data or personal paths.
+d18cff55d87f0e0931aecda2052ec141d0de801a96eafb14066deb6781fe3602  v080/retake-desktop.jpg
+e87ee2cf01ef5a1488d61961d4a2fdf007f6704574e667f0810d9c1a3b68d0f2  v080/retake-mobile.jpg

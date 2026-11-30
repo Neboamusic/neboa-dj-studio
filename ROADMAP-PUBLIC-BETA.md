@@ -44,6 +44,11 @@
 - Revisión por minuto con métricas de ventanas originales, avisos por categoría, interpretación de cambios, cobertura de tempo y dos ejercicios manuales por tramo. Perfiles techno/tech house y objetivo del DJ; sin evaluación artística.
 - Filtros, salto, revisión, escucha acotada, A/B e informe TXT local en navegador y CLI. [Guía](docs/MINUTE-COACH.md). No se detectan automáticamente frases, instrumentos o efectos.
 
+## 1.6. Retake Lab 0.8.0-beta.1
+
+- Cierra el ciclo grabar → analizar → practicar → grabar de nuevo → comparar. Dos minutos seleccionados por el DJ; diferencias solo cuando método, contexto y ventanas completas son compatibles.
+- RMS combinado en potencia, métricas faltantes explícitas, escucha comparativa por objetivo, A/B de la toma actual y TXT local. [Guía](docs/RETAKE-LAB.md).
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

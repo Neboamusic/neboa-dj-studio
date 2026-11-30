@@ -57,7 +57,7 @@ const server=http.createServer((req,res)=>{
       await wait(100);
     }
     const capture=async(name)=>{
-      if(!process.env.NEBOA_SCREENSHOT_DIR||(process.env.NEBOA_SCREENSHOT_ONLY==="minute"&&!name.startsWith("minute-coach-")))return;
+      if(!process.env.NEBOA_SCREENSHOT_DIR||(process.env.NEBOA_SCREENSHOT_ONLY==="minute"&&!name.startsWith("minute-coach-"))||(process.env.NEBOA_SCREENSHOT_ONLY==="retake"&&!name.startsWith("retake-")))return;
       const shot=await call("Page.captureScreenshot",{format:"jpeg",quality:75,fromSurface:true});
       fs.writeFileSync(path.join(process.env.NEBOA_SCREENSHOT_DIR,name+".jpg"),Buffer.from(shot.data,"base64"));
     };
@@ -281,9 +281,42 @@ const server=http.createServer((req,res)=>{
     assert.equal(await evaluate("document.querySelector('.minute-row').dataset.minute"),"64");
     assert.deepEqual((await grab("exportReport")).minuteReviewed,[64]);
     await checkLayout("minute-report");
+    // Real local synthetic WAVs with known gain difference. The original source
+    // hashes are checked after both FFmpeg and browser use. Same method/context.
+    const crypto=require("node:crypto"),hash=f=>crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+    const takes=[];
+    for(const [name,gain] of [["baseline",1],["retake",0.5]]){
+      const f=path.join(profile,name+".wav"),j=path.join(profile,name+".json");
+      const made=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=110:sample_rate=16000:duration=60","-af","volume="+gain,"-c:a","pcm_s16le",f]);
+      assert.equal(made.status,0,String(made.stderr));const before=hash(f);
+      const analysis=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),f,"--profile","techno","--goal","bass"],{encoding:"utf8"});
+      assert.equal(analysis.status,0,analysis.stderr);fs.writeFileSync(j,analysis.stdout);
+      assert.equal(hash(f),before);takes.push({f,j,before});
+    }
+    await setFile("#sessionFile",[takes[1].f]);await until("Math.abs(document.getElementById('sessionAudio').duration-60)<.01");
+    await setFile("#reportFile",[takes[1].j]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado con audio')");
+    await setFile("#previousReport",[takes[0].j]);await until("!document.getElementById('retakeExport').disabled");
+    const delta=await evaluate("Number(document.querySelector('#retakeResult tbody tr td:last-child').textContent)");
+    assert.ok(Math.abs(delta+6.02)<.05,"Known gain delta: "+delta);
+    const retakeText=await grab("retakeExport",false);assert.ok(retakeText.includes("Minuto anterior 1")&&retakeText.includes("Δ -6"));
+    assert.ok(!retakeText.includes("baseline.wav")&&!retakeText.includes("retake.wav"));
+    await checkLayout("retake");
+    for(const take of takes)assert.equal(hash(take.f),take.before);
+    await evaluate("document.getElementById('retakeAfter').value=2;document.getElementById('retakeAfter').dispatchEvent(new Event('input'))");
+    assert.ok(await evaluate("document.getElementById('retakeExport').disabled"));
+    await evaluate("document.getElementById('retakeGo').click()");
+    assert.ok(await evaluate("document.getElementById('retakeResult').textContent.includes('fuera de la grabación')"));
+    await evaluate("document.getElementById('retakeAfter').value=1;document.getElementById('retakeGo').click()");
+    assert.ok(await evaluate("!document.getElementById('retakeExport').disabled"));
+    if(process.env.NEBOA_SCREENSHOT_DIR){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.getElementById('retakePanel').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("retake-desktop");
+      await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('retakePanel').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("retake-mobile");
+    }
+
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true,minuteCoach:true,minutePreview:true,minuteReportPrivacy:true,minutePaging:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true,minuteCoach:true,minutePreview:true,minuteReportPrivacy:true,minutePaging:true,retakeLab:true,knownGainDeltaDb:delta,sourceAudioUnchanged:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

@@ -8,7 +8,7 @@
   let cursor=0,zoom=1,viewStart=0,selected=null,loop=false,demo=false,activeReportMode="MEDICIÓN LOCAL",chartFrame=0,loopIn=null,loopOut=null,reviewed=new Set(),chartMode="energy",findingPage=0;
   let context=SessionCoach.coachContext({genre:"techno"});
   let trackMap=[],mapSelected=-1,mapEditing=-1;
-  let minutes=[],minuteSelected=0,minutePage=0,minuteDone=new Set(),previewEnd=null;
+  let minutes=[],minuteSelected=0,minutePage=0,minuteDone=new Set(),previewEnd=null,retake=null;
   const types={level:"NIVEL",energy:"ENERGÍA",bass:"GRAVES",tempo:"TEMPO",pulse:"PULSO"};
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const duration=()=>report?.durationSec||0;
@@ -105,7 +105,7 @@
     if(busy)cancel();
     previewEnd=null;if(url)URL.revokeObjectURL(url);
     media.pause();media.removeAttribute("src");media.load();media.hidden=true;url=null;file=f||null;
-    report=null;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set();trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
+    report=null;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set();trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
     $("workspace").classList.remove("has-report");sourceExpanded(true);
     $("fileName").textContent=file?file.name:"Arrastra un audio o selecciónalo desde tu equipo.";
     if(file){url=URL.createObjectURL(file);media.src=url;msg("Archivo local seleccionado: "+file.name);}
@@ -128,7 +128,7 @@
     if(!report||busy)return;
     syncContext({genre:$("mentorGenre").value,slot:$("mentorSlot").value,goal:$("mentorGoal").value});
     report.coachContext={...context};$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);
-    renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();
+    renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();if(previous)runRetake();
   });
   $("sourceEdit").addEventListener("click",()=>sourceExpanded($("sourceExpanded").hidden));
   $("moreMetrics").addEventListener("click",()=>{
@@ -452,6 +452,10 @@
       renderMinuteList();renderMinuteDetail();
     });toggle.setAttribute("aria-pressed",String(minuteDone.has(m.index)));
     actions.append(listen,ab,toggle);box.append(actions);
+    actions.append(minuteAction("Comparar otra toma →",()=>{
+      $("retakeAfter").value=m.index+1;
+      if(previous){runRetake();$("retakeTitle").scrollIntoView({block:"start"});}else{$("compareSection").scrollIntoView({block:"start"});$("previousReport").focus();}
+    }));
     const details=el("details"),sum=el("summary","Ver ventanas originales y evidencia");
     details.append(sum);for(const w of m.windows)details.append(el("p",SessionCoach.windowEvidence(w)));box.append(details);
     for(const a of m.advice){
@@ -589,7 +593,7 @@
   });
   function render(r,notes,{preserveMap=false}={}){
     const retained=preserveMap?trackMap.filter(e=>e.second<r.durationSec):[];
-    report=r;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set(r.minuteReviewed||[]);$("minuteFilter").value="all";trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
+    report=r;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set(r.minuteReviewed||[]);$("minuteFilter").value="all";trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
     $("zoomLabel").textContent="1×";$("cursorReadout").dataset.window="";$("coachCompare").replaceChildren(el("p","Aún no hay una sesión anterior.","compare-empty"));$("previousReport").value="";
     $("coachResults").hidden=false;$("coachEmpty").hidden=true;
     $("reportTitle").textContent=demo?"Sesión de demostración":file?file.name:"Análisis de sesión";
@@ -674,9 +678,38 @@
     if(!report)return;
     const blob=new Blob([SessionCoach.practiceCSV(report,marks,[...reviewed])],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=el("a");a.href=u;a.download="neboa-practice.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
   });
+
+  function runRetake(){
+    retake=null;$("retakeExport").disabled=true;
+    const box=$("retakeResult");box.replaceChildren();
+    if(!report||!previous||busy)return;
+    try{
+      const a=Number($("retakeAfter").value)-1,b=Number($("retakeBefore").value)-1;
+      if(!$("retakeAfter").value.trim()||!$("retakeBefore").value.trim())throw Error("Indica los dos minutos.");
+      const compared=SessionCoach.retakeCompare({...report,coachContext:{...context}},previous,a,b);
+      retake=compared;
+      box.append(el("p",compared.comparable?"Contexto y método compatibles. Confirma que has elegido el mismo pasaje.":"No calculamos diferencias: comparación no equivalente o incompleta.","retake-state"));
+      for(const warning of compared.warnings)box.append(el("p",warning,"panel-note"));
+      const t=el("table"),head=el("thead"),h=el("tr");
+      for(const label of ["Métrica","Antes","Ahora","Δ"])h.append(el("th",label));head.append(h);t.append(head);
+      const body=el("tbody");
+      for(const row of compared.rows){const tr=el("tr"),fmt=v=>v===null?"—":String(v);
+        for(const v of [row.label+(row.unit?" ("+row.unit+")":""),fmt(row.before),fmt(row.after),row.delta===null?"—":(row.delta>0?"+":"")+row.delta])tr.append(el("td",v));
+        body.append(tr);
+      }
+      t.append(body);const wrapper=el("div",undefined,"retake-table");wrapper.append(t);box.append(wrapper,el("p",compared.advice),el("p",compared.limitations,"panel-note"));
+      const action=minuteAction("Preparar A/B de la toma actual →",()=>{const m=minutes[compared.currentIndex];if(!m)return;prepareMinuteRange(m.startSec,m.endSec);});
+      box.append(action);$("retakeExport").disabled=false;
+    }catch(e){box.append(el("p",e.message,"panel-note"));}
+  }
+  $("retakeGo").addEventListener("click",runRetake);
+  for(const id of ["retakeBefore","retakeAfter"])$(id).addEventListener("input",()=>{
+    retake=null;$("retakeExport").disabled=true;$("retakeResult").replaceChildren(el("p","Pulsa Comparar para actualizar los resultados.","panel-note"));
+  });
+  $("retakeExport").addEventListener("click",()=>{if(retake&&!busy)downloadLocal(SessionCoach.retakeText(retake),"neboa-retake-comparison.txt","text/plain;charset=utf-8");});
   $("previousReport").addEventListener("change",async()=>{
     try{
-      if(!report)return;previous=await readReport($("previousReport").files[0]);const box=$("coachCompare");box.replaceChildren();
+      if(!report||busy)return;const original=report,loaded=await readReport($("previousReport").files[0]);if(original!==report||busy)return;previous=loaded;const box=$("coachCompare");box.replaceChildren();
       if(previous.coachContext?.genre!==context.genre||previous.coachContext?.slot!==context.slot)box.append(el("p","Contexto musical distinto: compara solo objetivos equivalentes, no supongas que un cambio de estilo o momento es una mejora.","panel-note"));
       if(previous.settings.minBpm!==report.settings.minBpm||previous.settings.maxBpm!==report.settings.maxBpm)box.append(el("p","Rangos BPM distintos: comparación del pulso y tempo no directamente equivalente."));
       if(previous.analysisRevision!==report.analysisRevision||!report.analysisRevision)box.append(el("p","Revisión DSP distinta o desconocida: vuelve a analizar ambas sesiones para comparar tempo y pulso con el mismo método.","panel-note"));
@@ -686,7 +719,8 @@
       for(const [key,name] of [["rmsDbfs","RMS (dBFS)"],["energySpreadDb","Rango energético (dB)"],["nearFullScalePct","Cerca de escala (%)"],["stereoBalanceDb","Balance L−R (dB)"],["bpm","BPM"],["pulseRegularity","Regularidad"]]){
         const a=previous.summary[key],b=report.summary[key],delta=a===null||b===null?"—":(b-a>0?"+":"")+(b-a).toFixed(2),tr=el("tr");for(const x of [name,display(a),display(b),delta])tr.append(el("td",x));body.append(tr);
       }table.append(body);box.append(table);
-    }catch(e){$("coachCompare").replaceChildren(el("p",e.message));}
+      $("retakePanel").hidden=false;$("retakeBefore").max=Math.ceil(previous.durationSec/60);$("retakeBefore").value=1;$("retakeAfter").max=Math.ceil(report.durationSec/60);$("retakeAfter").value=clamp(Number($("retakeAfter").value)||1,1,Math.ceil(report.durationSec/60));runRetake();
+    }catch(e){previous=null;retake=null;$("retakePanel").hidden=true;$("retakeExport").disabled=true;$("coachCompare").replaceChildren(el("p",e.message));}finally{$("previousReport").value="";}
   });
   document.querySelectorAll('.studio-nav a[href^="#"]').forEach(a=>a.addEventListener("click",e=>{
     if(a.getAttribute("href")!=="#workspace"&&!report){e.preventDefault();$("inputTitle").scrollIntoView({block:"center"});msg("Abre una grabación o prueba la demo para acceder al análisis.");}

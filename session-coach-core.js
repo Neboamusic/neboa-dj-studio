@@ -399,6 +399,56 @@
     }
     return lines.join("\n")+"\n";
   }
+
+  // Compare DJ-selected takes. Only like-for-like original windows count.
+  const RETAKE_REVISION="retake-v1";
+  function retakeCompare(current,baseline,currentIndex,baselineIndex){
+    const c=coachContext(current.coachContext||{}),b=coachContext(baseline.coachContext||{});
+    const range=(r,i)=>{
+      if(!Number.isInteger(i)||i<0||i>=Math.ceil(r.durationSec/60))throw Error("Minuto fuera de la grabación.");
+      const start=i*60,end=Math.min(r.durationSec,start+60);
+      const windows=r.timeline.filter(w=>w.startSec>=start-1e-6&&w.endSec<=end+1e-6&&Math.abs(w.endSec-w.startSec-20)<1e-6);
+      return {start,end,windows,aligned:windows.length===3&&windows.every((w,j)=>Math.abs(w.startSec-start-j*20)<1e-6)};
+    };
+    const a=range(baseline,baselineIndex),z=range(current,currentIndex),warnings=[];
+    if(!current.analysisRevision||current.analysisRevision!==baseline.analysisRevision)warnings.push("Revisión DSP distinta o desconocida.");
+    if(!current.analysisMode||current.analysisMode!==baseline.analysisMode)warnings.push("Motor de decodificación distinto o desconocido.");
+    if(!current.sourceMode||current.sourceMode!==baseline.sourceMode)warnings.push("Origen distinto o desconocido.");
+    if(current.settings.minBpm!==baseline.settings.minBpm||current.settings.maxBpm!==baseline.settings.maxBpm)warnings.push("Rango de búsqueda BPM distinto.");
+    if(c.genre!==b.genre||c.slot!==b.slot)warnings.push("Género o momento del set declarado distinto.");
+    const compatible=warnings.length===0;
+    if(!a.aligned||!z.aligned||Math.abs(a.end-a.start-60)>1e-6||Math.abs(z.end-z.start-60)>1e-6)warnings.push("Se requieren tres ventanas completas en cada minuto para calcular diferencias.");
+    const comparable=compatible&&warnings.length===0;
+    const mean=(w,k)=>w.length===3&&w.every(x=>typeof x[k]==="number"&&Number.isFinite(x[k]))?w.reduce((v,x)=>v+x[k],0)/w.length:null;
+    const rms=w=>w.length===3?10*Math.log10(w.reduce((v,x)=>v+Math.pow(10,x.rmsDbfs/10),0)/3):null;
+    const maximum=(w,k)=>w.length===3&&w.every(x=>typeof x[k]==="number"&&Number.isFinite(x[k]))?Math.max(...w.map(x=>x[k])):null;
+    const descriptors=[
+      ["rms","RMS combinado","dBFS",rms,1],
+      ["bass","Media proporción de graves","%",w=>mean(w,"lowBandRatio"),100],
+      ["bpm","Media de BPM estimado","BPM",w=>mean(w,"bpm"),1],
+      ["pulse","Media de regularidad","",w=>mean(w,"regularity"),1],
+      ["peak","Máximo pico de muestra","dBFS",w=>maximum(w,"samplePeakDbfs"),1],
+      ["near","Media cerca de escala","%",w=>mean(w,"nearFullScalePct"),1]
+    ];
+    const rows=descriptors.map(([key,label,unit,get,scale])=>{
+      const x=get(a.windows),y=get(z.windows),before=x===null?null:round(x*scale,3),after=y===null?null:round(y*scale,3);
+      return {key,label,unit,before,after,delta:comparable&&x!==null&&y!==null?round((y-x)*scale,3):null};
+    });
+    const advice={
+      flow:"Escucha ambas tomas a volumen percibido equivalente. ¿La segunda conserva o cambia la tensión/groove de la forma que querías?",
+      bass:"Escucha kick y línea de bajo en ambas tomas. Un cambio en proporción de graves no prueba que el relevo sea mejor.",
+      rhythm:"Compara el pulso por oído. No interpretes la regularidad o el BPM estimado como prueba de fase entre decks.",
+      phrasing:"Comprueba tú el primer tiempo y el cambio de frase. Las ventanas de un minuto no detectan downbeats.",
+      levels:"Compara a volumen percibido equivalente y revisa el true peak original; no confundas RMS o picos remuestreados con LUFS/true peak."
+    }[c.goal];
+    return {revision:RETAKE_REVISION,baselineIndex,currentIndex,baselineStart:a.start,baselineEnd:a.end,currentStart:z.start,currentEnd:z.end,comparable,warnings,rows,advice,limitations:"Alineación declarada por el DJ, no reconocimiento automático. Los promedios describen el máster; no puntúan la técnica ni prueban una mejora."};
+  }
+  function retakeText(c){
+    const lines=["NEBØA DJ Studio / Retake Lab",c.revision,"Minuto anterior "+(c.baselineIndex+1)+" ("+minuteTime(c.baselineStart)+"–"+minuteTime(c.baselineEnd)+")","Minuto actual "+(c.currentIndex+1)+" ("+minuteTime(c.currentStart)+"–"+minuteTime(c.currentEnd)+")",c.comparable?"Comparación de métricas habilitada; alineación declarada.":"Diferencias no calculadas.",...c.warnings];
+    for(const r of c.rows)lines.push(r.label+": "+(r.before??"—")+" → "+(r.after??"—")+" "+r.unit+" | Δ "+(r.delta??"—"));
+    lines.push(c.advice,c.limitations,"No incluye audio, nombres de pista, archivos ni notas privadas.");
+    return lines.join("\n")+"\n";
+  }
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
@@ -482,5 +532,5 @@
         timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,windowEvidence,rangeLabel};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,windowEvidence,rangeLabel,RETAKE_REVISION,retakeCompare,retakeText};
 });

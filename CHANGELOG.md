@@ -1,5 +1,11 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.8.0-beta.1 · Retake Lab · 30 noviembre 2026
+
+- Comparación de dos minutos seleccionados manualmente en informes de tomas distintas; abstención si método, origen, contexto, rango BPM o ventanas completas no coinciden.
+- RMS combinado en potencia, medias de graves/tempo/pulso/cerca de escala y pico máximo; valores desconocidos no imputados. Consejo de escucha según objetivo y rango A/B de la toma actual.
+- TXT local de comparación, guía E2E, capturas reales de desktop/móvil y prueba reproducible con dos WAV sintéticos de 60 s: −6,02 dB y archivos fuente intactos.
+
 ## v0.7.0-beta.1 · Minute Coach · 30 noviembre 2026
 
 - Consejos por cada minuto (incluido el tramo parcial), rangos de métricas de las ventanas originales, avisos por categoría, interpretación direccional de RMS/graves/BPM/pulso y cobertura insuficiente.

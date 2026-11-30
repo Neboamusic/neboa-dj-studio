@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,retakeCompare,retakeText}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -282,4 +282,24 @@ test("minute coach scales to maximum 24-hour report with boundary abstention",()
   assert.equal(m.length,1440);assert.equal(m.at(-1).endSec,86400);assert.equal(m.at(-1).windows.length,3);
   assert.deepEqual(m[0].findings,[0]);assert.deepEqual(m[1].findings,[]);
   assert.equal(m.flatMap(x=>x.windows).length,4320);
+});
+
+test("retake compares manually aligned full minutes with power-correct RMS and no quality grade",()=>{
+  const base={durationSec:120,analysisRevision:ANALYSIS_REVISION,analysisMode:"browser",sourceMode:"recording",settings:{minBpm:130,maxBpm:160},coachContext:{genre:"techno",slot:"practice",goal:"bass"},timeline:Array.from({length:6},(_,i)=>({startSec:i*20,endSec:(i+1)*20,rmsDbfs:[-10,-20,-30][i%3],lowBandRatio:.5,bpm:142,regularity:.8,samplePeakDbfs:-4,nearFullScalePct:0}))};
+  const take={...base,timeline:base.timeline.map(w=>({...w,rmsDbfs:w.rmsDbfs-6,lowBandRatio:.4,bpm:144,regularity:.9}))};
+  const r=retakeCompare(take,base,1,0);assert.equal(r.comparable,true);assert.equal(r.currentStart,60);assert.equal(r.baselineStart,0);
+  assert.equal(r.rows[0].before,Number((10*Math.log10((.1+.01+.001)/3)).toFixed(3)));
+  assert.equal(r.rows[0].delta,-6);assert.equal(r.rows[1].delta,-10);assert.equal(r.rows[2].delta,2);assert.equal(r.rows[3].delta,.1);
+  assert.match(r.advice,/kick y línea de bajo/);assert.match(retakeText(r),/Δ -6/);
+  assert.ok(!retakeText(r).includes("PRIVATE"));
+});
+test("retake withholds differences for incompatible or partial reports and missing estimates",()=>{
+  const base={durationSec:80,analysisRevision:ANALYSIS_REVISION,analysisMode:"browser",sourceMode:"recording",settings:{minBpm:130,maxBpm:160},coachContext:{genre:"techno",slot:"practice"},timeline:Array.from({length:4},(_,i)=>({startSec:i*20,endSec:(i+1)*20,rmsDbfs:-15,lowBandRatio:.5,bpm:142,regularity:.8,samplePeakDbfs:-4,nearFullScalePct:0}))};
+  for(const current of [{...base,analysisMode:"ffmpeg"},{...base,analysisRevision:undefined},{...base,sourceMode:"synthetic"},{...base,settings:{minBpm:120,maxBpm:150}},{...base,coachContext:{genre:"tech-house",slot:"practice"}},{...base,coachContext:{genre:"techno",slot:"peak"}}]){
+    const r=retakeCompare(current,base,0,0);assert.equal(r.comparable,false);assert.ok(r.warnings.length);assert.ok(r.rows.every(x=>x.delta===null));
+  }
+  assert.equal(retakeCompare(base,base,1,0).comparable,false);
+  const sparse={...base,timeline:base.timeline.map((w,i)=>({...w,bpm:i===0?null:w.bpm}))};
+  assert.equal(retakeCompare(sparse,base,0,0).rows[2].delta,null);
+  assert.throws(()=>retakeCompare(base,base,2,0));
 });
