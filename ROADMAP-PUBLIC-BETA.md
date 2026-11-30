@@ -20,6 +20,13 @@
 - Preflight CLI sin escrituras, doble comprobación SHA-256 y reporte CSV por lote sin rutas privadas.
 - Superadas 64 pruebas JS, 13 de render Python con audio sintético y 5 de seguridad Python. Sigue pendiente la validación con hardware DJ, sesiones reales y más navegadores. El repositorio público y GitHub Pages ya están publicados en la cuenta personal de NEBØA, con Release beta2 verificado, pero **no existe despliegue del normalizador en el nodo remoto** por falta de autenticación SSH. NO asumir compatibilidad CDJ/XDJ sin prueba física.
 
+## 1.2. Session Coach / Practice Lab 0.5.0-beta.3
+
+- Análisis DSP de audio grabado, timeline, reproducción, forma de onda común a navegador y CLI, avisos de escucha (no detección exacta de transiciones).
+- Práctica A/B manual, progreso de revisión, filtros, paginación, tres vistas de señal, comparativa JSON y auditoría CSV.
+- Privacidad local y compatibilidad con informes anteriores; sin dependencias externas nuevas. Capturas reales con audio sintético y pruebas automatizadas.
+- Pendiente: calibración con sesiones reales anotadas, análisis de señales por deck, medición original LUFS/true peak para sesiones completas, prueba física CDJ/XDJ y QA Safari/Firefox. No declarar precisión artística ni compatibilidad física demostrada.
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

@@ -1,5 +1,13 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.5.0-beta.3 · Practice Lab · 30 noviembre 2026
+
+- Envolvente de picos streaming en el motor común, con hasta 2.400 bins y resolución adaptativa; forma de onda también en grabaciones largas analizadas por CLI. Se elimina el segundo recorrido completo del PCM en el navegador.
+- Bucles A/B manuales desde el cursor, independientes de avisos automáticos; marcadores visibles y saltos desde notas. Reproducción aproximada, no cuantizada al beat.
+- Tres vistas de señal: energía/graves, tempo/pulso, nivel/picos. Tabla accesible ampliada.
+- Progreso de revisión reversible, filtro por estado y paginación; JSON conserva revisiones y CSV exporta ventanas, avisos y notas con neutralización de fórmulas.
+- Avisos de comparabilidad entre motores y orígenes, metadatos de producto y previsualización social con captura real. Se mantienen los umbrales y límites científicos de beta.2.
+
 ## v0.5.0-beta.2 · Session Coach / Performance Lab · 29 noviembre 2026
 
 - Rediseño integral del flujo de análisis: estación de trabajo oscura, carga drag & drop, fuente compacta, timeline y avisos en paralelo, adaptación móvil y navegación por secciones.

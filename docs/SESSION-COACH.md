@@ -6,22 +6,22 @@
 
 Session Coach is a performance review and deliberate-practice tool. Rather than guessing which mix is artistically better, it helps you find changes in the recorded audio, listen to their context and document what you want to rehearse next.
 
-![Session Coach desktop: audio timeline, measured metrics, review queue and listening inspector](screenshots/session-coach-desktop.jpg)
+![Session Coach desktop: audio timeline, measured metrics, review queue and listening inspector](screenshots/beta3/session-coach-desktop.jpg)
 
-*Actual browser screenshot of the playable synthetic demo in v0.5.0-beta.2. No personal recordings or mock data are shown; the demo measurements are computed from generated audio.*
+*Actual browser screenshot of the playable synthetic demo in v0.5.0-beta.3. No personal recordings or mock data are shown; the demo measurements are computed from generated audio.*
 
 | Workspace area | How to use it |
 |---|---|
 | Input / session | Select or drag a recording onto the workspace, define the BPM range, and analyze it locally. |
 | Metrics | Start with duration, estimated median BPM and RMS; expand the additional measures on mobile. |
-| Timeline | Click or scrub to move through the session, zoom into a passage, or read the current 20-second measurement window. |
-| Review queue | Filter detected measurement changes by category and choose a candidate for focused listening. |
-| Inspector | Read what changed, listen again, repeat the selected interval, and turn the observation into a practice note. |
-| Practice journal and comparison | Save timestamped notes and export or compare reports from similar sessions. |
+| Timeline | Click or scrub, zoom, switch energy/bass, tempo/pulse and level/peak views, or read the current 20-second measurement window. Set A and B at the cursor to loop any interval of at least one second. |
+| Review queue | Filter by category and pending/reviewed status; page through long lists and choose a candidate for focused listening. |
+| Inspector | Read what changed, listen again, repeat the selected interval, mark it reviewed or reopen it, and turn the observation into a practice note. |
+| Practice journal and comparison | Save timestamped, clickable notes and review status; export CSV or compare JSON reports from similar sessions. |
 
 <div align="center">
-  <img src="screenshots/session-coach-mobile.jpg" alt="Mobile workspace with compact input panel and primary metrics" width="270">
-  <img src="screenshots/session-coach-mobile-timeline.jpg" alt="Mobile timeline, transport and current-window signal readings" width="270">
+  <img src="screenshots/beta3/session-coach-mobile.jpg" alt="Mobile workspace with compact input panel and primary metrics" width="270">
+  <img src="screenshots/beta3/session-coach-mobile-timeline.jpg" alt="Mobile timeline, transport and current-window signal readings" width="270">
 </div>
 
 *Responsive controls in a real mobile-sized Chromium viewport. Safari and Firefox remain outside the verified browser scope.*
@@ -32,9 +32,9 @@ Session Coach is a performance review and deliberate-practice tool. Rather than 
 
 1. Record your DJ set from the mixer or supported recorder. Keep the original.
 2. Select the recording and choose a plausible BPM range (default 130–160; configurable 60–210). Browser limits: 10 s–45 min, 220 MiB, mono/stereo, and a codec supported by the browser. The browser decodes at 16 kHz. For a long set or unsupported codec use the CLI.
-3. Review the waveform and energy timeline. The input folds away after processing; choose **Cambiar origen** to reopen settings. Click the waveform or energy graph to seek, use the timeline slider or zoom up to 16×, and select a candidate interval in the review queue. The inspector explains the measured change and proposes a listening exercise. Press **Escuchar intervalo** or turn on **Loop** to practice the selected region. Each row is a 20 s analysis window, not a detected track boundary. Keyboard shortcuts outside form controls: Space = play/pause, left/right arrow = ±5 s.
+3. Review the waveform and energy timeline. The input folds away after processing; choose **Cambiar origen** to reopen settings. Click the waveform or energy graph to seek, use the timeline slider or zoom up to 16×, and select a candidate interval in the review queue. The inspector explains the measured change and proposes a listening exercise. Press **Escuchar intervalo** or turn on **Loop** to practice the selected region. Use **A · Inicio** and **B · Final** to define a custom interval at the cursor; **Limpiar** removes it. Playback uses HTML media events and is approximate, not sample-accurate or beat-synchronized. Mark reviews completed and filter by state. Each row is a 20 s analysis window, not a detected track boundary. Keyboard shortcuts outside form controls: Space = play/pause, left/right arrow = ±5 s.
 4. Mark two or three transitions and write what you intended. Rehearse the same blend, e.g. 16 vs 32 bars or different low-EQ swaps.
-5. Export the report JSON locally. Compare with an earlier report using the same tempo range and similar musical context. Exported JSON contains analysis, optional resampled peak-envelope values (up to 2,400 amplitude bins, not PCM), and user notes, not the audio recording or its original path. Older/CLI reports without peak bins display a clearly labeled RMS envelope. Browser reports identify synthetic demo data or recording mode; old reports remain compatible. Never publish reports without checking personal notes.
+5. Export the report JSON locally to preserve notes and review progress. The CSV button exports measured windows, listening candidates, completed review flags and practice notes; untrusted formula-like strings are neutralized for spreadsheets. Compare with an earlier report using the same tempo range and similar musical context. Exported JSON contains analysis, optional resampled peak-envelope values (up to 2,400 amplitude bins, not PCM) and bin duration, and user notes, not the audio recording or its original path. From beta.3, both browser and CLI produce a bounded streaming peak envelope. Older reports without peak bins display a clearly labeled RMS envelope. Reports identify synthetic demo/recording and browser/FFmpeg engine when known; old reports remain compatible. Comparison warns when source or engine differs. Never publish reports without checking personal notes.
 
 For long recordings: select the original audio in the page first, then import the CLI JSON. If the durations agree within two seconds, the app retains the player so you can jump to an interval. **Duration agreement is not identity verification**: you must select the same recording.
 
@@ -46,7 +46,7 @@ Requires Node.js (20+) and FFmpeg on PATH, installed separately. No npm dependen
 node session-coach-cli.js "/path/to/recorded-set.wav" 130 160 > session-report.json
 ```
 
-Choose the output path yourself; shell redirection creates/replaces that JSON, not the recording. Do not direct it to your source file. The CLI uses FFmpeg to decode one audio stream into interleaved stereo float PCM at 16 kHz and processes it incrementally. It restricts protocols to local file/pipe and restricts demuxers to common audio/video containers, excluding network playlists. No temporary audio or normalizing is performed. Original remains read-only. Check return status before importing the report. The CLI supports up to 24 hours. Browser and FFmpeg resampling/channel-conversion can differ (especially mono); compare reports produced by the same mode whenever possible.
+Choose the output path yourself; shell redirection creates/replaces that JSON, not the recording. Do not direct it to your source file. The CLI uses FFmpeg to decode one audio stream into interleaved stereo float PCM at 16 kHz and processes it incrementally. It restricts protocols to local file/pipe and restricts demuxers to common audio/video containers, excluding network playlists. The same shared DSP produces a bounded peak envelope, starting at 0.1 s per bin and merging adjacent bins as necessary for long recordings, plus the 20 s timeline. No temporary audio or normalizing is performed. Original remains read-only. Check return status before importing the report. The CLI supports up to 24 hours. Browser and FFmpeg resampling/channel-conversion can differ (especially mono); compare reports produced by the same mode whenever possible.
 
 ## What is actually measured
 

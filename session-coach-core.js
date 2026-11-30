@@ -32,9 +32,41 @@
     if(bpm<opts.minBpm-.5||bpm>opts.maxBpm+.5)return {bpm:null,regularity:round(best,3)};
     return {bpm:round(bpm,1),regularity:round(best,3)};
   }
+  // Bounded streaming envelope: merge adjacent full bins when capacity is reached.
+  // All bins share the same duration, except the last (possibly partial).
+  class PeakEnvelope {
+    constructor(){this.binFrames=RATE/10;this.bins=[];this.frames=0;this.peak=0;this.count=0;}
+    push(peak){
+      this.peak=Math.max(this.peak,Math.min(1,peak));this.frames++;this.count++;
+      if(this.frames===this.binFrames){
+        this.bins.push(this.peak);this.frames=0;this.peak=0;
+        if(this.bins.length===2400){
+          const compact=[];for(let i=0;i<2400;i+=2)compact.push(Math.max(this.bins[i],this.bins[i+1]));
+          this.bins=compact;this.binFrames*=2;
+        }
+      }
+    }
+    finish(){
+      const bins=this.frames?[...this.bins,this.peak]:this.bins.slice();
+      return {waveform:bins.map(x=>round(x,3)),waveformBinSec:this.binFrames/RATE};
+    }
+  }
+  const csvCell=v=>{
+    if(v===null||v===undefined)return '""';
+    let s=String(v);
+    if(typeof v==="string"&&/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';
+  };
+  function practiceCSV(report,marks=[],reviewed=[]){
+    const checked=new Set(reviewed),rows=[["type","start_s","end_s","category","rms_dbfs","low_band_pct","bpm","regularity","peak_dbfs","near_full_scale_pct","reviewed","detail","exercise"]];
+    for(const w of report.timeline)rows.push(["window",w.startSec,w.endSec,"",w.rmsDbfs,w.lowBandRatio===null?null:round(w.lowBandRatio*100,1),w.bpm,w.regularity,w.samplePeakDbfs,w.nearFullScalePct,"","",""]);
+    for(const [i,f] of report.findings.entries())rows.push(["review",f.startSec,f.endSec,f.kind,null,null,null,null,null,null,checked.has(i)?"yes":"no",f.detail,f.exercise]);
+    for(const m of marks)rows.push(["note",m.second,m.second,"",null,null,null,null,null,null,"",m.note,""]);
+    return "\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
+  }
   class Analyzer {
     constructor(opts={}){
-      this.opts=settings(opts);this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
+      this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
       this.alpha=1-Math.exp(-2*Math.PI*180/RATE);this.frameN=0;this.frameLow=0;this.frameHigh=0;
       this.prevLow=0;this.prevHigh=0;this.avgLow=0;this.avgHigh=0;this.onsets=[];
       this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.timeline=[];this.finished=false;
@@ -48,7 +80,7 @@
         const l=left[i],r=right[i];
         if(!Number.isFinite(l)||!Number.isFinite(r))throw Error("Invalid non-finite PCM");
         const sl=l*l,sr=r*r,p=Math.max(Math.abs(l),Math.abs(r));
-        this.count++;this.ssL+=sl;this.ssR+=sr;this.peak=Math.max(this.peak,p);this.winN++;
+        this.envelope.push(p);this.count++;this.ssL+=sl;this.ssR+=sr;this.peak=Math.max(this.peak,p);this.winN++;
         this.winL+=sl;this.winR+=sr;this.winPeak=Math.max(this.winPeak,p);
         const near=(Math.abs(l)>=.999?1:0)+(Math.abs(r)>=.999?1:0);
         this.near+=near;this.winNear+=near;
@@ -110,8 +142,8 @@
           energySpreadDb:energies.length?round(quantile(energies,.9)-quantile(energies,.1)):null,
           bpm:bpm===null?null:round(bpm,1),pulseRegularity:regularity===null?null:round(regularity,3),
           tempoCoveragePct:active.length?round(100*measured.length/active.length,1):null},
-        timeline:this.timeline,findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; la ambigüedad y el silencio pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
+        timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; la ambigüedad y el silencio pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,RATE,SCHEMA,settings,pulse};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,settings,pulse,practiceCSV};
 });

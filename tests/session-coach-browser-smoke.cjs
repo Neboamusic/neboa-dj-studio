@@ -110,20 +110,41 @@ const server=http.createServer((req,res)=>{
     }
     await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await wait(150);
     await evaluate("window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("analyzed-desktop");
+    await evaluate("document.getElementById('chartTempo').click()");
+    assert.equal(await evaluate("document.getElementById('chartTempo').getAttribute('aria-pressed')"),"true");
+    assert.ok(await evaluate("document.getElementById('energyChart').getAttribute('aria-label').includes('BPM')"));
+    await evaluate("document.getElementById('chartLevels').click()");
+    assert.ok(await evaluate("document.getElementById('legendSecondary').textContent.includes('Pico')"));
+    await evaluate("document.getElementById('chartEnergy').click()");
+    await evaluate("document.getElementById('clearLoop').click();document.getElementById('seekPosition').value=5;document.getElementById('seekPosition').dispatchEvent(new Event('input'));document.getElementById('setLoopIn').click();document.getElementById('seekPosition').value=10;document.getElementById('seekPosition').dispatchEvent(new Event('input'));document.getElementById('setLoopOut').click()");
+    assert.ok(await evaluate("document.getElementById('rangeLabel').textContent.includes('5.0 s')"));
+    await evaluate("document.getElementById('loopRegion').click();document.getElementById('sessionAudio').currentTime=10.1;document.getElementById('sessionAudio').dispatchEvent(new Event('timeupdate'))");
+    await until("Math.abs(document.getElementById('sessionAudio').currentTime-5)<.2");
+    await evaluate("document.getElementById('clearLoop').click()");
+    assert.ok(await evaluate("document.getElementById('loopRegion').disabled"));
+    await evaluate("document.querySelector('.coach-finding').click();document.getElementById('reviewFinding').click()");
+    assert.equal(await evaluate("document.getElementById('reviewProgressText').textContent"),"1 / 1 revisados");
+    await evaluate("document.getElementById('reviewFilter').value='pending';document.getElementById('reviewFilter').dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelectorAll('.coach-finding').length"),0);
+    await evaluate("document.getElementById('reviewFilter').value='reviewed';document.getElementById('reviewFilter').dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelectorAll('.coach-finding').length"),1);
+    await evaluate("document.getElementById('reviewFilter').value='all';document.getElementById('reviewFilter').dispatchEvent(new Event('change'))");
+    const csv=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportPracticeCSV').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return await saved.text()})()");
+    assert.ok(csv.includes('reviewed')&&csv.includes('yes')&&csv.includes('window'));
     // Verify marks and JSON export contents without saving to disk.
     await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
     assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);
     const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
     assert.equal(exported.marks[0].note,"Ensayo de frase");
     assert.equal(exported.schema,"neboa-session-coach/1");
-    assert.equal(exported.sourceMode,"synthetic");assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
+    assert.equal(exported.sourceMode,"synthetic");assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
     const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
     await call("DOM.enable");const doc=await call("DOM.getDocument");
     const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.waveform,exported.waveform);
+    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
@@ -133,6 +154,6 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

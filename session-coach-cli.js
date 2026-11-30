@@ -23,7 +23,7 @@ async function analyze(file,settings={}){
     }
     const code=await done;
     if(code!==0||carry.length)throw Error("FFmpeg failed ("+code+"). "+error);
-    return analyzer.finish();
+    return {...analyzer.finish(),sourceMode:"recording",analysisMode:"ffmpeg"};
   }catch(e){proc.kill();await done.catch(()=>{});throw e;}
 }
 async function main(){

@@ -14,7 +14,13 @@ test("Public pages have correct canonical URLs and independent NEBOA metadata",(
     assert.ok(html.includes('<link rel="canonical" href="'+uri+'">'),file+" canonical");
     assert.ok(html.includes('<meta property="og:url" content="'+uri+'">'),file+" OpenGraph URL");
     assert.ok(html.includes('<link rel="manifest" href="site.webmanifest">'),file+" manifest");
-    assert.ok(html.includes('<meta name="twitter:card" content="summary">'),file+" card");
+    const card=html.match(/<meta name="twitter:card" content="(summary|summary_large_image)">/);
+    assert.ok(card,file+" card");
+    if(card[1]==="summary_large_image"){
+      const image=html.match(/<meta property="og:image" content="([^"]+)">/);
+      assert.ok(image&&image[1].startsWith(base),file+" local social preview");
+      assert.ok(fs.existsSync(path.join(root,image[1].slice(base.length))),file+" preview exists");
+    }
     assert.ok(!html.includes("Findspo-Corp")&&!html.includes("Leanspots"),"NEBOA must not inherit corporate accounts");
   }
 });

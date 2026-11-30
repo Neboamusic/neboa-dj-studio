@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,RATE,SCHEMA,settings}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,settings,practiceCSV}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -96,7 +96,7 @@ test("CLI streams real FFmpeg-decoded synthetic WAV without overwriting",async(t
     assert.equal(result.status,0,String(result.stderr));const before=fs.readFileSync(file);
     const out=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"125","165"],{encoding:"utf8"});
     assert.equal(out.status,0,out.stderr);const report=JSON.parse(out.stdout);
-    assert.ok(Math.abs(report.durationSec-21)<.01);assert.equal(report.summary.bpm,null);
+    assert.ok(Math.abs(report.durationSec-21)<.01);assert.equal(report.summary.bpm,null);assert.equal(report.analysisMode,"ffmpeg");assert.equal(report.sourceMode,"recording");assert.equal(report.waveform.length,210);assert.equal(report.waveformBinSec,.1);assert.ok(Math.max(...report.waveform)>0);
     assert.deepEqual(fs.readFileSync(file),before);
     assert.ok(!out.stdout.includes(dir));
     const bad=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),path.join(dir,"missing.wav")],{encoding:"utf8"});
@@ -107,4 +107,27 @@ test("sub-millisecond tail stays positive and importable",()=>{
   const a=new Analyzer();a.push(new Float32Array(RATE*20+1));const r=a.finish();
   assert.ok(r.timeline[1].endSec>r.timeline[1].startSec);
   assert.equal(r.timeline[1].endSec,r.durationSec);
+});
+
+
+test("streaming peak envelope coarsens deterministically and preserves peaks and final partial bin",()=>{
+  const e=new PeakEnvelope();
+  // Compact 2400 0.1 s bins; sample count is intentionally not tied to push chunk size.
+  const n=RATE*240;
+  for(let i=0;i<n;i++)e.push(i===12?.93:i===1601?.72:.1);
+  let r=e.finish();assert.equal(r.waveformBinSec,.2);assert.equal(r.waveform.length,1200);assert.equal(r.waveform[0],.93);
+  e.push(.77);r=e.finish();assert.equal(r.waveform.length,1201);assert.equal(r.waveform.at(-1),.77);
+  assert.ok(r.waveform.length<=2400);
+});
+
+test("CSV exports measured data and review state and neutralizes spreadsheet formulas",()=>{
+  const r={timeline:[{startSec:0,endSec:20,rmsDbfs:-12,lowBandRatio:.25,bpm:142,regularity:.8,samplePeakDbfs:-1,nearFullScalePct:0}],findings:[{startSec:0,endSec:20,kind:"energy",detail:'=HYPERLINK("https://example.invalid")',exercise:"Listen"}]};
+  const csv=practiceCSV(r,[{second:5,note:"  +1+1"},{second:8,note:"Hello, DJ"}],[0]);
+  assert.ok(csv.startsWith("\uFEFF"));
+  assert.ok(csv.includes('"window","0","20"'));
+  assert.ok(csv.includes('"yes"'));
+  assert.ok(csv.includes('"\'=HYPERLINK('));
+  assert.ok(csv.includes('"\'  +1+1"'));
+  assert.ok(csv.includes('"Hello, DJ"'));
+  assert.ok(csv.includes('"-12"'));
 });

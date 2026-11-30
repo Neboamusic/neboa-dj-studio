@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.2-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.3-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.2) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.3) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
@@ -25,16 +25,16 @@ Everything is processed on your own device. **No account, cloud audio uploads, s
 
 <div align="center">
   <a href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
-    <img src="docs/screenshots/session-coach-desktop.jpg" alt="Real Session Coach desktop interface: measured synthetic audio waveform, BPM and RMS metrics, synchronized playback timeline, and a selected energy-change review interval with listening advice." width="1200">
+    <img src="docs/screenshots/beta3/session-coach-desktop.jpg" alt="Real Session Coach desktop interface: measured synthetic audio waveform, BPM and RMS metrics, synchronized playback timeline, and a selected energy-change review interval with listening advice." width="1200">
   </a>
-  <p><sub>Session Coach / Performance Lab · Real screenshot of v0.5.0-beta.2 running its synthetic demo. Click to launch the app.</sub></p>
+  <p><sub>Session Coach / Performance Lab · Real screenshot of v0.5.0-beta.3 running its synthetic demo. Click to launch the app.</sub></p>
 </div>
 
 ## Six tools. One workflow.
 
 | Tool | What it does | Why use it |
 | --- | --- | --- |
-| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Find listening candidates, loop a selected interval, record practice notes and compare sessions over time. |
+| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Find listening candidates, set a custom A/B practice loop, mark reviews complete, export CSV/JSON and compare sessions. |
 | **Library & Set Planner** | Imports official Rekordbox XML, CSV/TSV or portable JSON; suggests Camelot/BPM/available-energy ordering. | Build a coherent set without surrendering the final musical decision. Undo or redo up to 30 ordering changes. |
 | **Mix Coach & Cue Lab** | Reviews harmonic compatibility and tempo changes, reads exported cues and suggests practice ideas. | Prepare transitions, entry points and phrasing experiments before rehearsing. |
 | **USB / PEN Inspector** | Inspects a manually selected folder, identifies library-file presence, compares audio names and reads supported ID3/FLAC tags. | Find missing tracks, ambiguous versions and metadata problems before a gig. No binary DJ database writes. |
@@ -46,8 +46,8 @@ Everything is processed on your own device. **No account, cloud audio uploads, s
 Most set-planning tools start with track metadata. Session Coach starts with **what you actually recorded**. It presents measured signal changes as listening candidates rather than inventing a DJ score or claiming to detect every transition. Use it to compare a deliberate breakdown with an unintended energy drop, rehearse a bass exchange, or review the same passage again after changing your technique.
 
 <div align="center">
-  <a href="docs/screenshots/session-coach-mobile.jpg"><img src="docs/screenshots/session-coach-mobile.jpg" alt="Session Coach mobile workspace showing source controls, three primary metrics and quick navigation." width="300"></a>
-  <a href="docs/screenshots/session-coach-mobile-timeline.jpg"><img src="docs/screenshots/session-coach-mobile-timeline.jpg" alt="Session Coach mobile timeline showing waveform, playback controls, energy and low-band curves, current window metrics and the review queue." width="300"></a>
+  <a href="docs/screenshots/beta3/session-coach-mobile.jpg"><img src="docs/screenshots/beta3/session-coach-mobile.jpg" alt="Session Coach mobile workspace showing source controls, three primary metrics and quick navigation." width="300"></a>
+  <a href="docs/screenshots/beta3/session-coach-mobile-timeline.jpg"><img src="docs/screenshots/beta3/session-coach-mobile-timeline.jpg" alt="Session Coach mobile timeline showing waveform, playback controls, energy and low-band curves, current window metrics and the review queue." width="300"></a>
   <p><sub>Responsive mobile interface · Real synthetic-demo screenshots, not mockups.</sub></p>
 </div>
 
@@ -75,11 +75,11 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 
 1. **Load** your own mix or select the playable synthetic demo. Choose a plausible tempo range.
 2. **Analyze** the actual recorded signal. The browser shows a peak envelope and 20-second measurements of RMS, estimated tempo, pulse regularity and low-band energy.
-3. **Listen** to highlighted review intervals. Click the timeline, zoom up to 16×, scrub, use keyboard shortcuts or repeat the selected interval.
-4. **Practice** with the inspector: compare the measured change to what you intended musically, then save an observation or exercise in the practice journal.
-5. **Compare** your locally exported JSON reports in similar musical contexts. The report contains measurements, optional peak-envelope data and notes, not the audio itself.
+3. **Listen** to highlighted review intervals. Switch among energy/bass, tempo/pulse and RMS/peak views. Click the timeline, zoom up to 16×, scrub, or set any A/B practice range. Playback loops are approximate, not beat-quantized.
+4. **Practice** with the inspector: compare the measured change to what you intended musically, then save an observation or exercise and mark each listening candidate as reviewed. Filter pending/completed reviews.
+5. **Compare** your locally exported JSON reports in similar musical contexts. Export a JSON report to resume review progress, or CSV for analysis windows, findings and practice notes. Reports contain measured envelopes, not the audio itself.
 
-**Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Real DJ-set accuracy and non-Chromium browser validation remain beta work.
+**Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI, now with the same bounded waveform envelope as the browser. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Real DJ-set accuracy and non-Chromium browser validation remain beta work.
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 

@@ -9,8 +9,11 @@
   <meta name="description" content="Analiza y practica tus sesiones DJ en privado: pulso, energía, graves, niveles y ejercicios. Open source.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Session Coach by NEBØA">
+  <meta property="og:description" content="Review your recorded DJ set, listen to changes in the signal, practise specific passages and compare sessions. No upload or account.">
+  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/beta3/session-coach-desktop.jpg">
+  <meta property="og:image:alt" content="Session Coach real interface with synthetic demo waveform and review inspector">
   <meta property="og:url" content="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
   <link rel="manifest" href="site.webmanifest">
   <link rel="icon" href="assets/neboa-avatar.jpg" type="image/jpeg">
@@ -19,13 +22,13 @@
   <script defer src="session-coach-ui.js"></script>
 </head>
 <body>
-<a class="skip" href="#workspace" aria-label="Session Coach">Saltar al análisis</a>
+<a class="skip" href="#workspace">Saltar al análisis</a>
 <div class="studio-layout">
   <aside class="studio-nav">
     <a class="brand-lockup" href="index.html"><span class="brand-symbol">Ø</span><span><b>NEBØA</b><small>DJ STUDIO / LAB</small></span></a>
     <div class="nav-caption">WORKSPACE</div>
     <nav aria-label="Espacio de trabajo">
-      <a class="nav-current" href="#workspace"><span>◉</span> Session Coach <i>01</i></a>
+      <a class="nav-current" href="#workspace" aria-label="Session Coach" aria-current="page"><span>◉</span> Session Coach <i>01</i></a>
       <a href="#timelineSection" aria-label="Timeline"><span>⌁</span> Timeline <i>02</i></a>
       <a href="#practiceSection" aria-label="Práctica"><span>◎</span> Práctica <i>03</i></a>
       <a href="#compareSection" aria-label="Comparar"><span>↗</span> Comparar <i>04</i></a>
@@ -39,17 +42,17 @@
     <div class="nav-bottom"><div class="local-dot"></div><div><b>LOCAL MODE</b><small>Tu música no sale de aquí.</small></div></div>
   </aside>
   <main id="workspace" class="studio-main">
-    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.5.0 B2</div></header>
+    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.5.0 B3</div></header>
     <section class="intro">
-      <div><div class="eyebrow"><span class="eyeline"></span> PERFORMANCE LAB / 01</div><h1>Session <em>Coach.</em></h1><p>Escucha tu mezcla con otros ojos. Analiza, revisa y vuelve a practicar.</p></div>
-      <div class="intro-actions"><label class="button secondary import-button">Importar informe<input id="reportFile" type="file" accept=".json,application/json"></label><button class="button primary" id="exportReport" disabled>Exportar informe <span>↗</span></button></div>
+      <div><div class="eyebrow"><span class="eyeline"></span> PERFORMANCE LAB / 01</div><h1>Session <em>Coach.</em></h1><p>Convierte tu sesión grabada en un plan de práctica: escucha, revisa y repite tus mezclas.</p></div>
+      <div class="intro-actions"><label class="button secondary import-button">Importar informe<input id="reportFile" type="file" accept=".json,application/json"></label><button class="button primary" id="exportReport" disabled>Exportar JSON <span>↗</span></button><button class="button secondary" id="exportPracticeCSV" disabled>CSV de práctica <span>↗</span></button></div>
     </section>
     <section id="sourcePanel" class="source-panel" aria-label="Origen de la sesión">
       <div id="sourceSummary" class="source-summary" hidden><div class="summary-icon" aria-hidden="true">⌁</div><div class="source-summary-copy"><span class="eyebrow">INPUT / SESSION</span><strong id="sourceSummaryName">Grabación</strong><small id="sourceSummaryMeta">Procesamiento local</small></div><button id="sourceEdit" class="button secondary" aria-expanded="false" aria-controls="sourceExpanded">Cambiar origen <span>＋</span></button></div>
       <div id="sourceExpanded">
       <div id="dropzone" class="drop-area">
         <div class="drop-symbol" aria-hidden="true">⌁</div>
-        <div class="drop-copy"><div class="eyebrow">01 / INPUT SIGNAL</div><h2 id="inputTitle">Abre tu grabación</h2><p id="fileName">Arrastra un audio o selecciónalo desde tu equipo.</p><small>WAV · MP3 · FLAC · M4A / máximo 45 min y 220 MiB</small></div>
+        <div class="drop-copy"><div class="eyebrow">01 / INPUT SIGNAL</div><h2 id="inputTitle">Abre tu grabación</h2><p id="fileName">Arrastra un audio o selecciónalo desde tu equipo.</p><small>WAV · MP3 · FLAC · M4A / máximo 45 min y 220 MiB · análisis local</small></div>
         <label class="button primary file-button">Elegir audio <span>＋</span><input id="sessionFile" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.aif,.m4a,.ogg,.opus"></label>
       </div>
       <div class="source-controls">
@@ -65,7 +68,7 @@
     </section>
     <section id="coachEmpty" class="empty-workspace" aria-labelledby="emptyTitle">
       <div class="empty-visual"><div class="empty-grid"></div><div class="empty-cross" aria-hidden="true"><span>+</span><b>⌁</b><span>+</span></div><div class="empty-scale">00:00 <span>NO INPUT SIGNAL</span> --:--</div></div>
-      <div class="empty-info"><div class="eyebrow">ANALYSIS / STANDBY</div><h2 id="emptyTitle">El estudio está listo.</h2><p>Carga tu sesión para ver su forma de onda, identificar momentos de revisión y crear un plan de práctica.</p><div class="empty-steps"><span>01 <b>Analiza</b></span><span>02 <b>Escucha</b></span><span>03 <b>Mejora</b></span></div></div>
+      <div class="empty-info"><div class="eyebrow">ANALYSIS / STANDBY</div><h2 id="emptyTitle">El estudio está listo.</h2><p>Carga tu set para medir la energía, el pulso y los graves. Repite cualquier tramo con A/B Loop, anota tus decisiones y compara tu progreso.</p><div class="empty-steps"><span>01 <b>Analiza</b></span><span>02 <b>Escucha</b></span><span>03 <b>Mejora</b></span></div></div>
     </section>
     <div id="coachResults" hidden>
       <div class="result-heading"><div><div class="eyebrow">02 / SESSION INTELLIGENCE</div><h2 id="reportTitle">Análisis de sesión</h2></div><span id="reportMode" class="mode-tag">MEDICIÓN LOCAL</span></div>
@@ -82,20 +85,26 @@
           <label class="sr-only" for="seekPosition">Posición en la sesión</label><input id="seekPosition" type="range" min="0" max="1" value="0" step="0.1">
           <label class="volume-label"><span>VOL</span><input id="playVolume" type="range" min="0" max="1" step=".05" value=".8" aria-label="Volumen"></label>
         </div>
+        <div class="practice-range" aria-label="Rango de práctica">
+          <div class="range-info"><span class="eyebrow">A / B LOOP</span><strong id="rangeLabel">Sin intervalo</strong></div>
+          <div class="range-actions"><button class="button compact secondary" id="setLoopIn" aria-label="Fijar inicio de bucle en cursor">A · Inicio</button><button class="button compact secondary" id="setLoopOut" aria-label="Fijar final de bucle en cursor">B · Final</button><button class="button compact secondary" id="clearLoop">Limpiar</button></div>
+          <p id="rangeHint">Elige un aviso o sitúa el cursor y fija A y B para ensayar cualquier tramo.</p>
+        </div>
+        <div class="signal-tabs" role="group" aria-label="Medidas de la gráfica"><button id="chartEnergy" class="button compact secondary" aria-pressed="true">Energía / graves</button><button id="chartTempo" class="button compact secondary" aria-pressed="false">Tempo / pulso</button><button id="chartLevels" class="button compact secondary" aria-pressed="false">Nivel / picos</button></div>
         <div class="chart-wrap"><canvas id="energyChart" width="1000" height="210" role="img" aria-label="Evolución RMS y proporción de graves; tabla de datos disponible."></canvas></div>
-        <div id="cursorReadout" class="cursor-readout" aria-label="Medidas de la ventana actual"></div><div class="chart-legend"><span><i class="legend-rms"></i> Energía RMS</span><span><i class="legend-low"></i> Graves</span><span><i class="legend-review"></i> Revisar</span><span class="legend-note">Ventanas de 20 s · clic para navegar</span></div>
+        <div id="cursorReadout" class="cursor-readout" aria-label="Medidas de la ventana actual"></div><div class="chart-legend"><span><i class="legend-rms"></i> <span id="legendPrimary">Energía RMS</span></span><span><i class="legend-low"></i> <span id="legendSecondary">Graves</span></span><span><i class="legend-review"></i> Revisar</span><span class="legend-note">Ventanas de 20 s · clic para navegar</span></div>
         <audio id="sessionAudio" aria-label="Reproductor de la sesión" preload="metadata" hidden></audio>
-        <div class="keyboard-hint">ESPACIO / Play-Pause <span>·</span> ← → / ± 5 s</div><details class="data-details"><summary>Datos técnicos por ventana</summary><div class="coach-scroll"><table><thead><tr><th>Tiempo</th><th>RMS</th><th>Graves</th><th>BPM</th><th>Pulso</th></tr></thead><tbody id="windowRows"></tbody></table></div></details>
+        <div class="keyboard-hint">ESPACIO / Play-Pause <span>·</span> ← → / ± 5 s</div><details class="data-details"><summary>Datos técnicos por ventana</summary><div class="coach-scroll"><table><thead><tr><th>Tiempo</th><th>RMS</th><th>Graves</th><th>BPM</th><th>Pulso</th><th>Pico muestra</th><th>Cerca escala máx.</th></tr></thead><tbody id="windowRows"></tbody></table></div></details>
       </section>
       <section class="review-grid" id="practiceSection">
-        <div class="panel review-panel"><header class="panel-head"><div><div class="eyebrow">03 / REVIEW QUEUE</div><h2>Momentos a revisar <span id="findingCount" class="count-tag">0</span></h2></div><label class="filter-label"><span class="sr-only">Filtrar avisos</span><select id="findingFilter"><option value="all">Todos</option><option value="energy">Energía</option><option value="bass">Graves</option><option value="tempo">Tempo</option><option value="pulse">Pulso</option><option value="level">Nivel</option></select></label></header><p class="panel-note">Hipótesis de escucha, no errores confirmados. Selecciona un intervalo para examinarlo.</p><div id="coachFindings" class="coach-findings"></div></div>
-        <aside class="panel inspector-panel"><header class="panel-head"><div><div class="eyebrow">INSPECTOR / FOCUS</div><h2 id="inspectorTitle">Escucha dirigida</h2></div></header><div id="findingInspector" class="inspector-content"><p>Selecciona un momento de revisión para ver su contexto.</p></div><div class="inspector-actions"><button id="listenFinding" class="button primary full" disabled>Escuchar intervalo ▷</button><button id="markFinding" class="button secondary full" disabled>Marcar para practicar ＋</button></div><div class="inspector-divider"></div><div class="eyebrow">NEXT SESSION / PLAN</div><h3>Tu próxima práctica</h3><ol id="coachExercises" class="exercise-list"></ol></aside>
+        <div class="panel review-panel"><header class="panel-head"><div><div class="eyebrow">03 / REVIEW QUEUE</div><h2>Momentos a revisar <span id="findingCount" class="count-tag">0</span></h2></div><div class="review-filters"><label class="filter-label"><span class="sr-only">Filtrar avisos</span><select id="findingFilter"><option value="all">Todos</option><option value="energy">Energía</option><option value="bass">Graves</option><option value="tempo">Tempo</option><option value="pulse">Pulso</option><option value="level">Nivel</option></select></label><label class="filter-label"><span class="sr-only">Estado de revisión</span><select id="reviewFilter"><option value="all">Todos los estados</option><option value="pending">Por revisar</option><option value="reviewed">Revisados</option></select></label></div></header><div class="review-progress"><progress id="reviewProgress" max="1" value="0" aria-label="Progreso de revisión"></progress><span id="reviewProgressText">0 / 0 revisados</span></div><p class="panel-note">Hipótesis de escucha, no errores confirmados. Selecciona un intervalo para examinarlo.</p><div id="coachFindings" class="coach-findings"></div><div class="review-pagination" id="reviewPagination" hidden><button id="prevFindingPage" class="button compact secondary" aria-label="Página anterior">←</button><span id="findingPageLabel"></span><button id="nextFindingPage" class="button compact secondary" aria-label="Página siguiente">→</button></div></div>
+        <aside class="panel inspector-panel"><header class="panel-head"><div><div class="eyebrow">INSPECTOR / FOCUS</div><h2 id="inspectorTitle">Escucha dirigida</h2></div></header><div id="findingInspector" class="inspector-content"><p>Selecciona un momento de revisión para ver su contexto.</p></div><div class="inspector-actions"><button id="listenFinding" class="button primary full" disabled>Escuchar intervalo ▷</button><button id="markFinding" class="button secondary full" disabled>Marcar para practicar ＋</button><button id="reviewFinding" class="button secondary full" aria-pressed="false" disabled>Marcar como revisado ✓</button></div><div class="inspector-divider"></div><div class="eyebrow">NEXT SESSION / PLAN</div><h3>Tu próxima práctica</h3><ol id="coachExercises" class="exercise-list"></ol></aside>
       </section></div>
       <section class="lower-grid">
         <div class="panel journal-panel" id="journalSection"><header class="panel-head"><div><div class="eyebrow">04 / PRACTICE JOURNAL</div><h2>Diario de práctica</h2></div><span id="markCount" class="count-tag">0</span></header><div class="journal-controls"><label>Segundo <input id="markSecond" type="number" min="0" step=".1" value="0"></label><button id="markCurrent" class="button secondary">Usar cursor</button></div><label class="sr-only" for="markNote">Observación</label><textarea id="markNote" maxlength="400" rows="3" placeholder="¿Qué querías lograr? ¿Qué cambiarías en la siguiente mezcla?"></textarea><button id="addMark" class="button primary full">Guardar nota ＋</button><ul id="coachMarks"></ul></div>
-        <div class="panel comparison-panel" id="compareSection"><header class="panel-head"><div><div class="eyebrow">05 / PROGRESS TRACKING</div><h2>Compara sesiones</h2></div></header><p class="panel-note">Compara grabaciones de contexto similar y con el mismo rango BPM. Sin puntuaciones artísticas inventadas.</p><label class="button secondary import-button full">Seleccionar informe anterior ＋<input id="previousReport" type="file" accept=".json,application/json"></label><div id="coachCompare"><p class="compare-empty">Aún no hay una sesión anterior.</p></div></div>
+        <div class="panel comparison-panel" id="compareSection"><header class="panel-head"><div><div class="eyebrow">05 / PROGRESS TRACKING</div><h2>Compara sesiones</h2></div></header><p class="panel-note">Compara grabaciones de contexto similar, con el mismo motor y rango BPM. Sin puntuaciones artísticas inventadas.</p><label class="button secondary import-button full">Seleccionar informe anterior ＋<input id="previousReport" type="file" accept=".json,application/json"></label><div id="coachCompare"><p class="compare-empty">Aún no hay una sesión anterior.</p></div></div>
       </section>
-      <details class="panel method-panel"><summary>Método, mediciones y límites de interpretación</summary><ul id="coachLimits"></ul><p>Un máster estéreo no determina la fase entre decks, la tonalidad durante cada mezcla, el fraseo exacto ni la respuesta del público.</p></details>
+      <details class="panel method-panel"><summary>Método, mediciones y límites de interpretación</summary><ul id="coachLimits"></ul><p>La forma de onda representa picos agregados, no audio PCM reproducible. Los bucles del reproductor HTML son aproximados, no cuantizados a beats ni sample-accurate.</p><p>Un máster estéreo no determina la fase entre decks, la tonalidad durante cada mezcla, el fraseo exacto ni la respuesta del público.</p></details>
     </div>
     <footer class="studio-footer"><span>NEBØA / PERFORMANCE LAB <span class="footer-divider">—</span> OPEN SOURCE MIT</span><a href="artist.html">Sobre NEBØA ↗</a><span>Sin nube · Sin cuentas · Sin telemetría</span></footer>
   </main>
