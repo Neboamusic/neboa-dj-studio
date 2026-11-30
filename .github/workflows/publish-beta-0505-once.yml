@@ -1,9 +1,9 @@
-name: Publish NEBOA 0.5.0 beta4 once
+name: Publish NEBOA 0.5.0 beta5 once
 on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/publish-beta-0504-once.yml"
+      - ".github/workflows/publish-beta-0505-once.yml"
 permissions:
   contents: read
 jobs:
@@ -52,12 +52,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag='v0.5.0-beta.4'
+          tag='v0.5.0-beta.5'
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Already published, no duplicate: $tag"
             exit 0
           fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "NEBØA DJ Studio 0.5.0-beta.4 — Browser reliability" \
-            --notes-file docs/RELEASE-v0.5.0-beta.4.md
+            --title "NEBØA DJ Studio 0.5.0-beta.5 — Tempo confidence" \
+            --notes-file docs/RELEASE-v0.5.0-beta.5.md
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isPrerelease,tagName

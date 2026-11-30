@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.5.0-beta.5 · Tempo confidence · 30 noviembre 2026
+
+- Corregido un falso positivo reproducible: tono continuo de 110 Hz aparecía como 150 BPM en ventanas consecutivas. Exigir modulación RMS (P90−P10 de bloques de 50 ms ≥1,5 dB) antes de estimar el pulso.
+- La estimación se abstiene si falta modulación; esto puede incluir mezclas reales muy constantes. Sin afirmar precisión ni calibración artística.
+- Informes con revisión DSP `pulse-modulation-v2`; compatibilidad con los JSON anteriores y aviso al comparar revisiones distintas.
+- Regresión sobre diez tonos continuos, pulsos sintéticos con cambios de nivel y tempo, y archivo FFmpeg de 46 minutos: 138 ventanas, 1.725 bins de 1,6 s, BPM desconocido y fuente intacta.
+
 ## v0.5.0-beta.4 · Browser reliability · 30 noviembre 2026
 
 - Decodificación mediante OfflineAudioContext cuando está disponible; no requiere abrir un dispositivo de salida.

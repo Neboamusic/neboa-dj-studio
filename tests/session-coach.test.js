@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,settings,practiceCSV}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -51,10 +51,15 @@ test("silence is unknown and never invents BPM",()=>{
   assert.equal(r.summary.tempoCoveragePct,null);assert.equal(r.timeline[0].lowBandRatio,null);
   assert.equal(r.findings.length,0);
 });
-test("constant tones are not mistaken for periodic beats",()=>{
-  const a=new Analyzer();const l=new Float32Array(RATE*20);
-  for(let i=0;i<l.length;i++)l[i]=.2*Math.sin(2*Math.PI*100*i/RATE);
-  a.push(l);const r=a.finish();assert.equal(r.summary.bpm,null);
+test("continuous tones do not alias into a musical tempo in consecutive windows",()=>{
+  for(const frequency of [23,37,55,62,65,100,110,125,137,440]){
+    const a=new Analyzer({minBpm:130,maxBpm:160}),l=new Float32Array(RATE*40);
+    for(let i=0;i<l.length;i++)l[i]=.2*Math.sin(2*Math.PI*frequency*i/RATE);
+    a.push(l);const r=a.finish();
+    assert.equal(r.analysisRevision,ANALYSIS_REVISION);
+    assert.ok(r.timeline.every(w=>w.bpm===null&&w.regularity===null),frequency+" Hz: "+JSON.stringify(r.timeline));
+    assert.equal(r.summary.bpm,null);
+  }
 });
 test("near-scale and stereo imbalance are measured, without modifying samples",()=>{
   const a=new Analyzer(),l=new Float32Array(RATE*20).fill(1),r=new Float32Array(l.length).fill(.5);
@@ -92,11 +97,11 @@ test("CLI streams real FFmpeg-decoded synthetic WAV without overwriting",async(t
   const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"neboa-coach-"));
   try{
     const file=path.join(dir,"synthetic.wav");
-    const result=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=440:duration=21","-c:a","pcm_s16le",file]);
+    const result=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=110:sample_rate=16000:duration=41","-c:a","pcm_s16le",file]);
     assert.equal(result.status,0,String(result.stderr));const before=fs.readFileSync(file);
     const out=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"125","165"],{encoding:"utf8"});
     assert.equal(out.status,0,out.stderr);const report=JSON.parse(out.stdout);
-    assert.ok(Math.abs(report.durationSec-21)<.01);assert.equal(report.summary.bpm,null);assert.equal(report.analysisMode,"ffmpeg");assert.equal(report.sourceMode,"recording");assert.equal(report.waveform.length,210);assert.equal(report.waveformBinSec,.1);assert.ok(Math.max(...report.waveform)>0);
+    assert.ok(Math.abs(report.durationSec-41)<.01);assert.equal(report.summary.bpm,null);assert.ok(report.timeline.every(w=>w.bpm===null));assert.equal(report.analysisRevision,ANALYSIS_REVISION);assert.equal(report.analysisMode,"ffmpeg");assert.equal(report.sourceMode,"recording");assert.equal(report.waveform.length,410);assert.equal(report.waveformBinSec,.1);assert.ok(Math.max(...report.waveform)>0);
     assert.deepEqual(fs.readFileSync(file),before);
     assert.ok(!out.stdout.includes(dir));
     const bad=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),path.join(dir,"missing.wav")],{encoding:"utf8"});

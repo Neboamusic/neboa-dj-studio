@@ -4,7 +4,7 @@
   else root.SessionCoach=factory();
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
-  const RATE=16000, FRAME=160, WINDOW=20, SCHEMA="neboa-session-coach/1";
+  const RATE=16000, FRAME=160, WINDOW=20, SCHEMA="neboa-session-coach/1", ANALYSIS_REVISION="pulse-modulation-v2";
   const db=v=>20*Math.log10(Math.max(v,1e-8));
   const round=(n,d=2)=>Number(n.toFixed(d));
   function quantile(a,p){if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y),i=(b.length-1)*p,j=Math.floor(i);return b[j]+(b[Math.min(j+1,b.length-1)]-b[j])*(i-j);}
@@ -15,7 +15,16 @@
   }
   // Autocorrelation of positive, locally normalized onset strength at 100 Hz.
   // This measures regularity of the mixed signal, not the offset between decks.
-  function pulse(onsets,opts){
+  function pulse(onsets,opts,modulation){
+    // A continuous tone can alias into the 10 ms onset sequence and produce
+    // high autocorrelation at a musical lag. Require actual energy modulation
+    // over 50 ms blocks before estimating tempo. This is a conservative
+    // heuristic, not a proof of rhythm, and may abstain on very steady mixes.
+    if(modulation){
+      if(modulation.length<100)return {bpm:null,regularity:null};
+      const spread=db(Math.sqrt(quantile(modulation,.9)))-db(Math.sqrt(quantile(modulation,.1)));
+      if(spread<1.5)return {bpm:null,regularity:null};
+    }
     if(onsets.length<1000)return {bpm:null,regularity:null};
     const m=onsets.reduce((a,b)=>a+b,0)/onsets.length;
     const x=onsets.map(v=>v-m);
@@ -67,7 +76,7 @@
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
-      this.alpha=1-Math.exp(-2*Math.PI*180/RATE);this.frameN=0;this.frameLow=0;this.frameHigh=0;
+      this.alpha=1-Math.exp(-2*Math.PI*180/RATE);this.frameN=0;this.frameLow=0;this.frameHigh=0;this.modPower=0;this.modN=0;this.modulation=[];
       this.prevLow=0;this.prevHigh=0;this.avgLow=0;this.avgHigh=0;this.onsets=[];
       this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.timeline=[];this.finished=false;
     }
@@ -82,6 +91,8 @@
         const sl=l*l,sr=r*r,p=Math.max(Math.abs(l),Math.abs(r));
         this.envelope.push(p);this.count++;this.ssL+=sl;this.ssR+=sr;this.peak=Math.max(this.peak,p);this.winN++;
         this.winL+=sl;this.winR+=sr;this.winPeak=Math.max(this.winPeak,p);
+        this.modPower+=(sl+sr)/2;this.modN++;
+        if(this.modN===FRAME*5){this.modulation.push(this.modPower/this.modN);this.modPower=0;this.modN=0;}
         const near=(Math.abs(l)>=.999?1:0)+(Math.abs(r)>=.999?1:0);
         this.near+=near;this.winNear+=near;
         this.lowL+=this.alpha*(l-this.lowL);this.lowR+=this.alpha*(r-this.lowR);
@@ -102,11 +113,11 @@
     flushWindow(){
       if(!this.winN)return;
       const n=this.winN,ms=(this.winL+this.winR)/(2*n),start=(this.count-n)/RATE;
-      const result=ms>1e-8?pulse(this.onsets,this.opts):{bpm:null,regularity:null};
+      const result=ms>1e-8?pulse(this.onsets,this.opts,this.modulation):{bpm:null,regularity:null};
       this.timeline.push({startSec:round(start,6),endSec:round(this.count/RATE,6),rmsDbfs:round(db(Math.sqrt(ms))),
         samplePeakDbfs:round(db(this.winPeak)),lowBandRatio:ms>1e-8?round(Math.min(1,this.winLow/n/ms),3):null,
         nearFullScalePct:round(100*this.winNear/(2*n),4),...result});
-      this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.onsets=[];
+      this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.onsets=[];this.modPower=0;this.modN=0;this.modulation=[];
     }
     finish(){
       if(this.finished)throw Error("Analyzer already finished");
@@ -135,15 +146,15 @@
       if(findings.some(f=>f.kind==="bass"))exercises.push("Practica un intercambio gradual de graves en 16 o 32 compases. Escucha definición de kick y continuidad del grave.");
       if(findings.some(f=>f.kind==="tempo"||f.kind==="pulse"))exercises.push("Practica beatmatching manual con dos temas conocidos; entra al inicio de una frase y compara las señales por deck si están disponibles.");
       if(!exercises.length)exercises.push("Marca dos transiciones a mejorar. Ensaya a 16 y 32 compases, escucha a ciegas y elige la versión que encaje con tu energía.");
-      return {schema:SCHEMA,analysisRateHz:RATE,windowSec:WINDOW,settings:this.opts,durationSec:round(this.count/RATE,6),
+      return {schema:SCHEMA,analysisRateHz:RATE,analysisRevision:ANALYSIS_REVISION,windowSec:WINDOW,settings:this.opts,durationSec:round(this.count/RATE,6),
         summary:{rmsDbfs:round(db(Math.sqrt((this.ssL+this.ssR)/(2*this.count)))),
           samplePeakDbfs:round(db(this.peak)),nearFullScalePct:round(100*this.near/(2*this.count),4),
           stereoBalanceDb:round(db(Math.sqrt(this.ssL/this.count))-db(Math.sqrt(this.ssR/this.count))),
           energySpreadDb:energies.length?round(quantile(energies,.9)-quantile(energies,.1)):null,
           bpm:bpm===null?null:round(bpm,1),pulseRegularity:regularity===null?null:round(regularity,3),
           tempoCoveragePct:active.length?round(100*measured.length/active.length,1):null},
-        timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; la ambigüedad y el silencio pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
+        timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,settings,pulse,practiceCSV};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV};
 });

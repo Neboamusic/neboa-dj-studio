@@ -137,14 +137,14 @@ const server=http.createServer((req,res)=>{
     const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
     assert.equal(exported.marks[0].note,"Ensayo de frase");
     assert.equal(exported.schema,"neboa-session-coach/1");
-    assert.equal(exported.sourceMode,"synthetic");assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
+    assert.equal(exported.sourceMode,"synthetic");assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.equal(exported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
     const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
     await call("DOM.enable");const doc=await call("DOM.getDocument");
     const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.waveform,exported.waveform);
+    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("window.__originalDecode=OfflineAudioContext.prototype.decodeAudioData;OfflineAudioContext.prototype.decodeAudioData=()=>new Promise(()=>{});document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Decodificando')");

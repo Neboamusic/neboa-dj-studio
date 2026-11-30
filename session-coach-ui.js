@@ -254,6 +254,7 @@
     if(r.marks!==undefined&&(!Array.isArray(r.marks)||r.marks.length>500||r.marks.some(m=>!m||!number(m.second,0,r.durationSec)||typeof m.note!=="string"||m.note.length>400)))throw Error("Marcas no válidas.");
     if(r.sourceMode!==undefined&&!["synthetic","recording"].includes(r.sourceMode))throw Error("Origen del informe no válido.");
     if(r.waveform!==undefined&&(!Array.isArray(r.waveform)||r.waveform.length<1||r.waveform.length>2400||r.waveform.some(x=>!number(x,0,1))))throw Error("Forma de onda no válida.");
+    if(r.analysisRevision!==undefined&&r.analysisRevision!==SessionCoach.ANALYSIS_REVISION)throw Error("Revisión del análisis no compatible.");
     if(r.analysisMode!==undefined&&!["browser","ffmpeg"].includes(r.analysisMode))throw Error("Motor de análisis no válido.");
     if(r.waveformBinSec!==undefined&&(!r.waveform||!number(r.waveformBinSec,.1,86400)||Math.abs(r.waveform.length-Math.ceil((r.durationSec-1e-6)/r.waveformBinSec))>0))throw Error("Resolución de forma de onda no válida.");
     if(r.reviewed!==undefined&&(!Array.isArray(r.reviewed)||r.reviewed.length>r.findings.length||new Set(r.reviewed).size!==r.reviewed.length||r.reviewed.some(i=>!Number.isInteger(i)||i<0||i>=r.findings.length)))throw Error("Revisiones no válidas.");
@@ -264,7 +265,7 @@
       summary:pick(s,["rmsDbfs","samplePeakDbfs","nearFullScalePct","stereoBalanceDb","energySpreadDb","bpm","pulseRegularity","tempoCoveragePct"]),
       timeline:r.timeline.map(w=>pick(w,["startSec","endSec","rmsDbfs","samplePeakDbfs","nearFullScalePct","lowBandRatio","bpm","regularity"])),
       findings:r.findings.map(f=>pick(f,["startSec","endSec","kind","detail","exercise"])),
-      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),reviewed:(r.reviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
+      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),reviewed:(r.reviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
   }
   async function readReport(f){if(!f||f.size>16*1024*1024)throw Error("JSON ausente o demasiado grande.");return validate(JSON.parse(await f.text()));}
   $("reportFile").addEventListener("change",async()=>{try{const r=await readReport($("reportFile").files[0]);media.pause();let linked=false;if(file&&r.sourceMode!=="synthetic"){try{const d=await meta();linked=Math.abs(d-r.durationSec)<=2;}catch(e){}}if(!linked){choose(null);$("sessionFile").value="";}activeReportMode=r.sourceMode==="synthetic"?"DEMO IMPORTADA":"INFORME IMPORTADO";demo=r.sourceMode==="synthetic";render(r,r.marks||[]);msg(linked?"Informe importado con audio de duración compatible. Comprueba que sea exactamente la misma grabación.":"Informe importado sin audio. Para escuchar, selecciona primero la grabación y vuelve a importar su JSON.");}catch(e){msg(e.message);}finally{$("reportFile").value="";}});
@@ -381,6 +382,7 @@
     try{
       if(!report)return;previous=await readReport($("previousReport").files[0]);const box=$("coachCompare");box.replaceChildren();
       if(previous.settings.minBpm!==report.settings.minBpm||previous.settings.maxBpm!==report.settings.maxBpm)box.append(el("p","Rangos BPM distintos: comparación del pulso y tempo no directamente equivalente."));
+      if(previous.analysisRevision!==report.analysisRevision||!report.analysisRevision)box.append(el("p","Revisión DSP distinta o desconocida: vuelve a analizar ambas sesiones para comparar tempo y pulso con el mismo método.","panel-note"));
       if(previous.analysisMode!==report.analysisMode||!report.analysisMode)box.append(el("p","Motor distinto o desconocido: el remuestreo puede variar; interpreta las diferencias con cautela.","panel-note"));
       if(previous.sourceMode!==report.sourceMode)box.append(el("p","Origen distinto: una demo no equivale a una grabación real.","panel-note"));
       const table=el("table"),header=el("tr");for(const x of ["Métrica","Anterior","Actual","Cambio"])header.append(el("th",x));const thead=el("thead");thead.append(header);table.append(thead);const body=el("tbody");
