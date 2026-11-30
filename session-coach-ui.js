@@ -7,7 +7,7 @@
   let file=null,url=null,report=null,marks=[],job=0,busy=false,previous=null,abortPending=null;
   let cursor=0,zoom=1,viewStart=0,selected=null,loop=false,demo=false,activeReportMode="MEDICIÓN LOCAL",chartFrame=0,loopIn=null,loopOut=null,reviewed=new Set(),chartMode="energy",findingPage=0;
   let context=SessionCoach.coachContext({genre:"techno"});
-  let trackMap=[],mapSelected=-1,mapEditing=-1;
+  let trackMap=[],mapSelected=-1,mapEditing=-1,historyLists=[];
   let minutes=[],minuteSelected=0,minutePage=0,minuteDone=new Set(),previewEnd=null,retake=null;
   const types={level:"NIVEL",energy:"ENERGÍA",bass:"GRAVES",tempo:"TEMPO",pulse:"PULSO"};
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -73,7 +73,7 @@
   const time=s=>{const n=Math.max(0,Math.floor(s)),m=Math.floor(n/60),ss=String(n%60).padStart(2,"0");return m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+ss:m+":"+ss;};
   const display=(v,suffix="")=>v===null||v===undefined?"—":String(v)+suffix;
   const msg=s=>{status.textContent=s;};
-  function enable(){ $("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief","mapFile","mapAdd","mapDemo","mapUseCursor","mapCancelEdit","minuteExport","minuteGo","minuteFilter"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("mapExport").disabled=busy||!report||!trackMap.length;$("markCurrent").disabled=!report;updateTransport(); }
+  function enable(){ $("localPlanFile").disabled=busy;$("pcmWavMode").disabled=busy;$("historyFile").disabled=busy;$("historyPlaylist").disabled=busy||!historyLists.length;$("historyTrack").disabled=busy||!historyLists.length;$("historyUse").disabled=busy||!historyLists.length||$("historyTrack").value==="";$("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief","mapFile","mapAdd","mapDemo","mapUseCursor","mapCancelEdit","minuteExport","minuteGo","minuteFilter"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("mapExport").disabled=busy||!report||!trackMap.length;$("markCurrent").disabled=!report;updateTransport(); }
   function cancel(){if(!busy)return;job++;$("cancelAnalysis").disabled=true;msg("Cancelando el análisis…");if(abortPending)abortPending();}
   function start(){if(busy)return null;previewEnd=null;media.pause();sourceExpanded(true);busy=true;const id=++job;progress.hidden=false;progress.value=0;enable();return id;}
   const alive=id=>{if(id!==job)throw Error("cancelled");};
@@ -105,7 +105,7 @@
     if(busy)cancel();
     previewEnd=null;if(url)URL.revokeObjectURL(url);
     media.pause();media.removeAttribute("src");media.load();media.hidden=true;url=null;file=f||null;
-    report=null;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set();trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
+    historyReset();clearLocalPlan();report=null;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set();trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
     $("workspace").classList.remove("has-report");sourceExpanded(true);
     $("fileName").textContent=file?file.name:"Arrastra un audio o selecciónalo desde tu equipo.";
     if(file){url=URL.createObjectURL(file);media.src=url;msg("Archivo local seleccionado: "+file.name);}
@@ -120,14 +120,14 @@
   }
   $("sourceGenre").addEventListener("change",()=>{
     if(busy)return;
-    syncContext({...context,genre:$("sourceGenre").value});
+    syncContext({...context,genre:$("sourceGenre").value});clearLocalPlan();
     const g=SessionCoach.GENRES[context.genre];$("minBpm").value=g.minBpm;$("maxBpm").value=g.maxBpm;
     if(report){report.coachContext={...context};renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();}
   });
   for(const id of ["mentorGenre","mentorSlot","mentorGoal"])$(id).addEventListener("change",()=>{
     if(!report||busy)return;
     syncContext({genre:$("mentorGenre").value,slot:$("mentorSlot").value,goal:$("mentorGoal").value});
-    report.coachContext={...context};$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);
+    report.coachContext={...context};clearLocalPlan();$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);
     renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();if(previous)runRetake();
   });
   $("sourceEdit").addEventListener("click",()=>sourceExpanded($("sourceExpanded").hidden));
@@ -237,16 +237,21 @@
       // avoids suspended device contexts in headless/Firefox environments.
       const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
       const C=window.AudioContext||window.webkitAudioContext;
-      if(!Offline&&!C)throw Error("Web Audio no disponible.");
-      audioContext=Offline?new Offline(1,1,SessionCoach.RATE):new C({sampleRate:SessionCoach.RATE});
+      if(!$("pcmWavMode").checked){if(!Offline&&!C)throw Error("Web Audio no disponible.");audioContext=Offline?new Offline(1,1,SessionCoach.RATE):new C({sampleRate:SessionCoach.RATE});}
       msg("Decodificando localmente…");
       const bytes=await guard(id,file.arrayBuffer(),60000,"No se pudo leer el archivo a tiempo. Prueba el CLI local.");alive(id);
       const timeout=file.size<=20*1024*1024?30000:120000;
-      const b=await guard(id,audioContext.decodeAudioData(bytes),timeout,"El decodificador del navegador no responde. Usa Sesiones largas / CLI para generar el JSON, selecciona el mismo audio e importa el informe.");alive(id);
+      let b,analysisMode="browser";
+      if($("pcmWavMode").checked){
+        b=SessionCoach.decodePcm16kWav(bytes);
+        if(!b)throw Error("Modo PCM: se requiere WAV PCM 16-bit, 16 kHz, mono/estéreo. Usa la decodificación normal o el CLI.");
+        analysisMode="pcm16k-wav";
+      }else b=await guard(id,audioContext.decodeAudioData(bytes),timeout,"El decodificador del navegador no responde. Usa Sesiones largas / CLI para generar el JSON, selecciona el mismo audio e importa el informe.");
+      alive(id);
       if(b.sampleRate!==SessionCoach.RATE||b.duration>MAX_SECONDS||b.numberOfChannels>2)throw Error("Audio fuera de límites (16 kHz, mono/estéreo, 45 min). Usa el CLI.");
       msg("Midiendo el pulso y la energía…");
       const result=await processAudio(b,opts,id);alive(id);
-      result.sourceMode="recording";result.analysisMode="browser";result.coachContext={...context};activeReportMode="MEDICIÓN LOCAL";render(result,[],{preserveMap:true});end(id,"Análisis finalizado. Escucha los intervalos y guarda tu informe si quieres.");
+      result.sourceMode="recording";result.analysisMode=analysisMode;result.coachContext={...context};activeReportMode="MEDICIÓN LOCAL";render(result,[],{preserveMap:true});end(id,"Análisis finalizado. Escucha los intervalos y guarda tu informe si quieres.");
     }catch(e){end(id,"No se pudo completar: "+e.message);}finally{if(audioContext&&typeof audioContext.close==="function")audioContext.close().catch(()=>{});}
   });
   $("demoSession").addEventListener("click",async()=>{
@@ -284,7 +289,7 @@
     if(r.sourceMode!==undefined&&!["synthetic","recording"].includes(r.sourceMode))throw Error("Origen del informe no válido.");
     if(r.waveform!==undefined&&(!Array.isArray(r.waveform)||r.waveform.length<1||r.waveform.length>2400||r.waveform.some(x=>!number(x,0,1))))throw Error("Forma de onda no válida.");
     if(r.analysisRevision!==undefined&&r.analysisRevision!==SessionCoach.ANALYSIS_REVISION)throw Error("Revisión del análisis no compatible.");
-    if(r.analysisMode!==undefined&&!["browser","ffmpeg"].includes(r.analysisMode))throw Error("Motor de análisis no válido.");
+    if(r.analysisMode!==undefined&&!["browser","ffmpeg","pcm16k-wav"].includes(r.analysisMode))throw Error("Motor de análisis no válido.");
     if(r.waveformBinSec!==undefined&&(!r.waveform||!number(r.waveformBinSec,.1,86400)||Math.abs(r.waveform.length-Math.ceil((r.durationSec-1e-6)/r.waveformBinSec))>0))throw Error("Resolución de forma de onda no válida.");
     if(r.reviewed!==undefined&&(!Array.isArray(r.reviewed)||r.reviewed.length>r.findings.length||new Set(r.reviewed).size!==r.reviewed.length||r.reviewed.some(i=>!Number.isInteger(i)||i<0||i>=r.findings.length)))throw Error("Revisiones no válidas.");
     if(r.minuteReviewed!==undefined&&(!Array.isArray(r.minuteReviewed)||r.minuteReviewed.length>Math.ceil(r.durationSec/60)||new Set(r.minuteReviewed).size!==r.minuteReviewed.length||r.minuteReviewed.some(i=>!Number.isInteger(i)||i<0||i>=Math.ceil(r.durationSec/60))))throw Error("Minutos revisados no válidos.");
@@ -297,7 +302,7 @@
       summary:pick(s,["rmsDbfs","samplePeakDbfs","nearFullScalePct","stereoBalanceDb","energySpreadDb","bpm","pulseRegularity","tempoCoveragePct"]),
       timeline:r.timeline.map(w=>pick(w,["startSec","endSec","rmsDbfs","samplePeakDbfs","nearFullScalePct","lowBandRatio","bpm","regularity"])),
       findings:r.findings.map(f=>pick(f,["startSec","endSec","kind","detail","exercise"])),
-      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),coachContext,...(r.coachRevision?{coachRevision:r.coachRevision}:{}),reviewed:(r.reviewed||[]).slice(),minuteReviewed:(r.minuteReviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
+      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),coachContext,...(r.originalLoudness!==undefined?{originalLoudness:SessionCoach.validateLoudness(r.originalLoudness)}:{}),...(r.structure!==undefined?{structure:SessionCoach.validateStructure(r.structure,r.durationSec)}:{}),...(r.coachRevision?{coachRevision:r.coachRevision}:{}),reviewed:(r.reviewed||[]).slice(),minuteReviewed:(r.minuteReviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
   }
   async function readReport(f){if(!f||f.size>16*1024*1024)throw Error("JSON ausente o demasiado grande.");return validate(JSON.parse(await f.text()));}
   $("reportFile").addEventListener("change",async()=>{try{const r=await readReport($("reportFile").files[0]);if(trackMap.length&&!window.confirm("Importar un informe vacía el mapa actual. ¿Continuar? Guarda el mapa privado si lo necesitas."))return;media.pause();let linked=false;if(file&&r.sourceMode!=="synthetic"){try{const d=await meta();linked=Math.abs(d-r.durationSec)<=2;}catch(e){}}if(!linked){choose(null);$("sessionFile").value="";}activeReportMode=r.sourceMode==="synthetic"?"DEMO IMPORTADA":"INFORME IMPORTADO";demo=r.sourceMode==="synthetic";render(r,r.marks||[]);msg(linked?"Informe importado con audio de duración compatible. Comprueba que sea exactamente la misma grabación.":"Informe importado sin audio. Para escuchar, selecciona primero la grabación y vuelve a importar su JSON.");}catch(e){msg(e.message);}finally{$("reportFile").value="";}});
@@ -334,6 +339,32 @@
     }
     box.scrollTop=0;
   }
+
+  function clearLocalPlan(){
+    $("localPlanTasks").replaceChildren();$("localPlanStatus").textContent="Sin plan local. El mentor de reglas funciona sin IA.";
+  }
+  $("localPlanFile").addEventListener("change",async()=>{
+    const f=$("localPlanFile").files[0],sourceReport=report,sourceContext=JSON.stringify(context);
+    try{
+      if(!report||busy||!f)return;
+      if(f.size>131072)throw Error("Plan superior a 128 KiB.");
+      const plan=JSON.parse(await f.text());
+      if(!plan||plan.schema!=="neboa-local-mentor/1"||typeof plan.model!=="string"||plan.model.length>100||!/^[a-zA-Z0-9][a-zA-Z0-9_.\/-]*:[a-zA-Z0-9_.-]+$/.test(plan.model)||/cloud|https?:|@/i.test(plan.model)||!(/^(?:sha256:)?[0-9a-f]{64}$/i.test(plan.modelDigest||""))||!Array.isArray(plan.ids))throw Error("Plan local no válido.");
+      const pack=SessionCoach.localOptionsFor({...report,coachContext:{...context}});
+      if(!globalThis.crypto?.subtle)throw Error("La verificación del plan requiere HTTPS o un origen local seguro.");
+      const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(pack)));
+      const key=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+      if(sourceReport!==report||sourceContext!==JSON.stringify(context)||busy)return;
+      if(plan.evidenceKey!==key||plan.ids.length!==Math.min(3,pack.options.length)||new Set(plan.ids).size!==plan.ids.length||plan.ids.some(id=>!pack.options.some(t=>t.id===id)))throw Error("El plan no corresponde a las opciones de este informe y contexto.");
+      const box=$("localPlanTasks");box.replaceChildren();
+      $("localPlanStatus").textContent="Prioridad importada · modelo declarado: "+plan.model+". No se verifica ejecución del modelo; el contenido se reconstruye desde el informe actual.";
+      for(const id of plan.ids){
+        const t=pack.options.find(x=>x.id===id),card=el("article",undefined,"mentor-task");
+        card.append(el("h3",t.title),el("p","Minuto "+t.minute+" · "+time(t.startSec)+"–"+time(t.endSec)),el("p",t.exercise),el("p","Comprueba: "+t.check));
+        const go=el("button","Ir al intervalo →","button secondary compact");go.type="button";go.addEventListener("click",()=>{if(report&&!busy)prepareMinuteRange(t.startSec,t.endSec);});card.append(go);box.append(card);
+      }
+    }catch(e){clearLocalPlan();$("localPlanStatus").textContent=e.message;}finally{$("localPlanFile").value="";}
+  });
   function renderMentor(){
     if(!report)return;
     const plan=SessionCoach.buildCoachPlan(report,context,[...reviewed]),c=plan.context,box=$("mentorTasks");
@@ -361,6 +392,16 @@
   $("exportCoachBrief").addEventListener("click",()=>{
     if(!report||busy)return;
     const b=new Blob([SessionCoach.coachBrief(report,context,[...reviewed])],{type:"text/plain;charset=utf-8"}),u=URL.createObjectURL(b),a=el("a");a.href=u;a.download="neboa-coaching-brief.txt";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+  });
+  $("phraseSuggest").addEventListener("click",()=>{
+    if(!report||busy)return;
+    const x=report.structure?.phases.find(p=>cursor>=p.startSec&&cursor<p.endSec);
+    if(!x){$("phraseStatus").textContent="Sin fase candidata en esta ventana. Marca el primer tiempo de oído.";return;}
+    const period=60/x.bpm,offset=x.startSec+x.offsetSec;
+    const nearest=offset+Math.max(0,Math.round((cursor-offset)/period))*period;
+    if(nearest>=x.endSec){$("phraseStatus").textContent="Sin pulso candidato dentro de la ventana.";return;}
+    $("phraseStart").value=nearest.toFixed(3);$("phraseBpm").value=x.bpm;
+    $("phraseStatus").textContent="Pulso candidato (concentración "+x.concentration+"); NO es el primer tiempo del compás. Confirma y ajusta antes de crear A/B.";
   });
   $("phraseUseCursor").addEventListener("click",()=>{
     if(!report)return;
@@ -456,6 +497,20 @@
       $("retakeAfter").value=m.index+1;
       if(previous){runRetake();$("retakeTitle").scrollIntoView({block:"start"});}else{$("compareSection").scrollIntoView({block:"start"});$("previousReport").focus();}
     }));
+    const structure=report.structure;
+    if(structure){
+      const changes=structure.changes.filter(x=>x.second>=m.startSec&&x.second<m.endSec);
+      const block=el("div",undefined,"structure-review");
+      block.append(el("h4","Cambios de señal · análisis fino"),el("p",changes.length?changes.length+" candidato(s) en este minuto. Comparamos 4 s antes y después en una rejilla de 2 s; no son transiciones identificadas.":"No hay candidatos de cambio fino en este minuto. Una mezcla gradual puede no aparecer."));
+      for(const x of changes){
+        const delta=(x.rmsAfter-x.rmsBefore).toFixed(2),bass=x.bassBefore===null||x.bassAfter===null?"sin comparación":(x.bassAfter-x.bassBefore).toFixed(1)+" pp";
+        const row=el("div",undefined,"structure-row");row.append(el("strong",time(x.second)+" · RMS "+delta+" dB · graves "+bass),el("p","Escucha los dos lados. "+(context.genre==="tech-house"?"Comprueba continuidad del bassline, el pocket y los hooks.":"Comprueba relevo de kick/rumble, densidad y tensión.")+" Puede ser un cambio de arreglo, intro, silencio o cierre intencionado."));
+        row.append(minuteAction("Preparar A/B →",()=>prepareMinuteRange(x.startSec,x.endSec)));block.append(row);
+      }
+      const phases=structure.phases.filter(x=>x.startSec>=m.startSec&&x.startSec<m.endSec);
+      block.append(el("p",phases.length?phases.length+" ventanas con fase de pulso candidata. No se identifica el primer tiempo del compás. Usa Proponer pulso en Phrase Lab y confirma de oído.":"Sin fase de pulso suficientemente coherente para proponer una rejilla."));
+      box.append(block);
+    }else box.append(el("p","Informe anterior sin análisis fino. Analiza de nuevo para obtener candidatos de cambio y pulso.","panel-note"));
     const details=el("details"),sum=el("summary","Ver ventanas originales y evidencia");
     details.append(sum);for(const w of m.windows)details.append(el("p",SessionCoach.windowEvidence(w)));box.append(details);
     for(const a of m.advice){
@@ -571,6 +626,51 @@
     downloadLocal(JSON.stringify(SessionCoach.exportMap(trackMap,duration()),null,2),"neboa-private-track-map.json","application/json");
     mapMsg("Mapa privado exportado por separado: contiene los nombres y tiempos que has introducido. No se ha enviado nada.");
   });
+
+  function historyReset(){
+    historyLists=[];$("historyPlaylist").replaceChildren(el("option","Selecciona un archivo"));$("historyPlaylist").firstChild.value="";$("historyPlaylist").disabled=true;
+    $("historyTrack").replaceChildren(el("option","Selecciona playlist"));$("historyTrack").firstChild.value="";$("historyTrack").disabled=true;$("historyUse").disabled=true;$("historyStatus").textContent="No se accede a la base de datos de Rekordbox ni a los archivos de música.";
+  }
+  function historyTracks(){
+    const list=$("historyPlaylist").value===""?null:historyLists[Number($("historyPlaylist").value)],select=$("historyTrack");
+    select.replaceChildren(el("option","Selecciona pista"));select.firstChild.value="";
+    if(list)for(const [i,t] of list.tracks.entries()){const o=el("option",(i+1)+". "+t.title+(t.artist?" — "+t.artist:""));o.value=String(i);select.append(o);}
+    select.disabled=!list||busy;$("historyUse").disabled=true;
+  }
+  $("historyPlaylist").addEventListener("change",historyTracks);
+  $("historyTrack").addEventListener("change",()=>{$("historyUse").disabled=busy||$("historyTrack").value==="";});
+  $("historyFile").addEventListener("change",async()=>{
+    const f=$("historyFile").files[0],sourceReport=report;
+    if(!f||!report||busy)return;
+    try{
+      if(f.size>16*1024*1024)throw Error("Exportación superior a 16 MiB. Exporta una lista más pequeña.");
+      const text=await f.text();if(report!==sourceReport||busy)return;
+      let lists;
+      if(f.name.toLowerCase().endsWith(".xml")){
+        if(/<!DOCTYPE|<!ENTITY/i.test(text))throw Error("XML con declaraciones externas no admitido.");
+        const doc=new DOMParser().parseFromString(text,"application/xml");
+        if(doc.querySelector("parsererror"))throw Error("XML no válido.");
+        const parsed=DJStudioEngine.parseXML(doc);
+        lists=parsed.playlists;
+      }else{
+        const header=text.replace(/^\uFEFF/,"").split(/\r?\n/,1)[0].toLowerCase();
+        if(!/[\t;,]/.test(header)||!/(title|track|name|título|titulo)/.test(header))throw Error("Se requiere una playlist de texto con cabecera de título.");
+        lists=[{name:"Lista exportada",tracks:DJStudioEngine.csvRows(text)}];
+      }
+      historyLists=lists.filter(x=>x.tracks.length&&x.tracks.length<=500).slice(0,100).map(x=>({name:x.name.slice(0,180),tracks:x.tracks.map(t=>({title:t.title.slice(0,180),artist:t.artist.slice(0,120),bpm:t.bpm>=60&&t.bpm<=210?t.bpm:null,key:t.camelot}))}));
+      if(!historyLists.length)throw Error("No hay playlists válidas de hasta 500 pistas. Copia el historial a una playlist antes de exportar.");
+      const sel=$("historyPlaylist");sel.replaceChildren();
+      for(const [i,l] of historyLists.entries()){const o=el("option",l.name+" ("+l.tracks.length+")");o.value=String(i);sel.append(o);}
+      sel.disabled=false;sel.value="0";historyTracks();$("historyStatus").textContent="Lista cargada en memoria. Selecciona una pista y confirma manualmente su tiempo en esta grabación.";
+    }catch(e){historyReset();$("historyStatus").textContent=e.message;}finally{$("historyFile").value="";}
+  });
+  $("historyUse").addEventListener("click",()=>{
+    if(busy||!report||$("historyTrack").value==="")return;
+    const t=historyLists[Number($("historyPlaylist").value)]?.tracks[Number($("historyTrack").value)];
+    if(!t)return;
+    resetMapForm();$("mapTime").value=String(Math.round(cursor*100)/100);$("mapTitle").value=t.title;$("mapArtist").value=t.artist;$("mapBpm").value=t.bpm??"";$("mapKey").value=t.key??"";
+    $("historyStatus").textContent="Metadatos preparados, NO guardados. Confirma el instante escuchando y pulsa Añadir entrada.";
+  });
   $("mapFile").addEventListener("change",async()=>{
     const f=$("mapFile").files[0],sourceReport=report;
     try{
@@ -593,7 +693,7 @@
   });
   function render(r,notes,{preserveMap=false}={}){
     const retained=preserveMap?trackMap.filter(e=>e.second<r.durationSec):[];
-    report=r;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set(r.minuteReviewed||[]);$("minuteFilter").value="all";trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
+    historyReset();clearLocalPlan();report=r;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set(r.minuteReviewed||[]);$("minuteFilter").value="all";trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;retake=null;$("retakePanel").hidden=true;$("retakeAfter").value=1;$("retakeResult").replaceChildren();$("retakeExport").disabled=true;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
     $("zoomLabel").textContent="1×";$("cursorReadout").dataset.window="";$("coachCompare").replaceChildren(el("p","Aún no hay una sesión anterior.","compare-empty"));$("previousReport").value="";
     $("coachResults").hidden=false;$("coachEmpty").hidden=true;
     $("reportTitle").textContent=demo?"Sesión de demostración":file?file.name:"Análisis de sesión";
@@ -605,6 +705,8 @@
     $("phraseStart").max=r.durationSec;$("phraseStart").value=0;$("phraseBpm").value=r.timeline[0]?.bpm??"";$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);$("phraseStatus").textContent="Duración aproximada a tempo constante. Confirma el primer tiempo.";
     $("reportMode").textContent=activeReportMode;$("seekPosition").max=r.durationSec;$("seekPosition").value=0;
     $("playDuration").textContent="/ "+time(r.durationSec);$("waveLabel").textContent=r.waveform?"FORMA DE ONDA · PICOS AGREGADOS":"ENVOLVENTE RMS · SIN FORMA DE ONDA PCM";
+    const original=$("originalLoudness");original.replaceChildren();original.hidden=!r.originalLoudness;
+    if(r.originalLoudness){const l=r.originalLoudness;original.append(el("div","ORIGINAL / EBU R128","eyebrow"),el("h3",l.integratedLufs+" LUFS · "+l.truePeakDbtp+" dBTP · LRA "+l.rangeLu+" LU"),el("p",SessionCoach.loudnessAdvice(l)),el("p","Medición original importada desde CLI FFmpeg. No se verifica contra el audio desde el navegador.","panel-note"));}
     const s=r.summary;
     const fields=[["DURACIÓN",time(r.durationSec)],["BPM MEDIANO",display(s.bpm)],["RMS",display(s.rmsDbfs," dBFS")],["REGULARIDAD",display(s.pulseRegularity)],["COBERTURA TEMPO",display(s.tempoCoveragePct,"%")],["PICO MUESTRA",display(s.samplePeakDbfs," dBFS")],["CERCA DE ESCALA MÁX.",display(s.nearFullScalePct,"%")],["BALANCE L−R",display(s.stereoBalanceDb," dB")],["RANGO ENERGÍA",display(s.energySpreadDb," dB")]];
     $("coachMetrics").replaceChildren(...fields.map(([name,value])=>{const box=el("div",undefined,"coach-metric");box.append(el("small",name),el("strong",value));return box;}));

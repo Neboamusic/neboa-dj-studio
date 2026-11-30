@@ -29,6 +29,7 @@ jobs:
           node --check session-coach-worker.js
           node --check session-coach-ui.js
           node --check session-coach-cli.js
+          node --check session-coach-local-ai.cjs
           node --test tests/*.test.js
           node benchmarks/genre-coach.cjs
   python-safety:

@@ -1,0 +1,65 @@
+name: Publish NEBOA 0.9.0 beta1 once
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-beta-0901-once.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'Neboamusic/neboa-dj-studio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test release source
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          node --check session-coach-core.js
+          node --check session-coach-worker.js
+          node --check session-coach-ui.js
+          node --check session-coach-cli.js
+          node --check session-coach-local-ai.cjs
+          node --test tests/*.test.js
+          node benchmarks/genre-coach.cjs
+          python -m unittest discover -s tests -p 'test_safety_v041.py' -v
+          python -m unittest discover -s tests -p 'test_normalizer.py' -v
+  release:
+    if: github.repository == 'Neboamusic/neboa-dj-studio'
+    needs: verify
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish tagged source prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag='v0.9.0-beta.1'
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Already published, no duplicate: $tag"
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "NEBØA DJ Studio 0.9.0-beta.1 — Structure Lab" \
+            --notes-file docs/RELEASE-v0.9.0-beta.1.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isPrerelease,tagName

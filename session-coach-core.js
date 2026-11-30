@@ -388,11 +388,22 @@
       "Profile: "+GENRES[c.genre].label+" | "+SLOTS[c.slot]+" | "+GOALS[c.goal],
       "Duration: "+report.durationSec+" s. Minutes are summaries of original 20-second windows, not new detections.",
       "Los avisos son hipótesis, no errores demostrados. Las tareas manuales no son detecciones. No incluye nombres de pistas, rutas, audio ni notas personales."];
+    if(report.originalLoudness){const l=validateLoudness(report.originalLoudness);lines.push("Sonoridad original FFmpeg EBU R128: "+l.integratedLufs+" LUFS integrados; LRA "+l.rangeLu+" LU; true peak "+l.truePeakDbtp+" dBTP.",loudnessAdvice(l));}
     for(const m of minutes){
       lines.push("","MINUTO "+(m.index+1)+" | "+minuteTime(m.startSec)+"–"+minuteTime(m.endSec)+(m.partial?" (parcial)":"")+" | "+(done.has(m.index)?"Revisado":"Pendiente"),
         "RMS "+rangeLabel(m.metrics.rms," dBFS")+" | graves "+rangeLabel(m.metrics.bass,"%")+" | tempo "+rangeLabel(m.metrics.bpm," BPM")+" | ventanas con BPM "+m.tempoWindows+"/"+m.windows.length,
         "Avisos del método: "+m.findings.length+"; pendientes: "+m.pending+".");
       for(const w of m.windows)lines.push(windowEvidence(w));
+      if(report.structure){
+        const changes=report.structure.changes.filter(x=>x.second>=m.startSec&&x.second<m.endSec);
+        for(const x of changes){
+          const bass=x.bassBefore===null||x.bassAfter===null?"sin comparación":round(x.bassAfter-x.bassBefore,1)+" pp";
+          lines.push("CAMBIO FINO CANDIDATO · "+minuteTime(x.second)+" ("+minuteTime(x.startSec)+"–"+minuteTime(x.endSec)+"): RMS "+round(x.rmsAfter-x.rmsBefore,2)+" dB, graves "+bass+". Escucha ambos lados: puede ser silencio, intro, cierre o arreglo, no una transición identificada. "+(c.genre==="tech-house"?"Comprueba continuidad del bassline, pocket y hooks.":"Comprueba relevo de kick/rumble, densidad y tensión."));
+        }
+        const phases=report.structure.phases.filter(x=>x.startSec>=m.startSec&&x.startSec<m.endSec);
+        for(const x of phases)lines.push("PULSO CANDIDATO · ventana "+minuteTime(x.startSec)+"–"+minuteTime(x.endSec)+": "+x.bpm+" BPM; desplazamiento "+x.offsetSec+" s; concentración "+x.concentration+". No identifica el primer tiempo del compás.");
+        if(!changes.length)lines.push("Sin candidato de cambio fino; las mezclas graduales pueden pasar inadvertidas.");
+      }
       for(const a of m.advice){
         lines.push((a.type==="measured"?"AVISO DEL INFORME":a.type==="coverage"?"COBERTURA":"PRÁCTICA MANUAL")+" · "+minuteTime(a.startSec)+"–"+minuteTime(a.endSec)+" · "+a.title,...a.evidence,...(a.observation?[a.observation]:[]),a.exercise,"Comprueba: "+a.check,a.context);
       }
@@ -449,12 +460,128 @@
     lines.push(c.advice,c.limitations,"No incluye audio, nombres de pista, archivos ni notas privadas.");
     return lines.join("\n")+"\n";
   }
+
+  const STRUCTURE_REVISION="structure-candidates-v1";
+  // A 2 s grid compares adjacent, non-overlapping 4 s averages. Candidates
+  // are changes in the master signal, not track boundaries or mixer events.
+  function structuralChanges(frames,duration){
+    const hits=[];
+    for(let i=2;i+1<frames.length;i++){
+      const left=frames.slice(i-2,i),right=frames.slice(i,i+2);
+      if([...left,...right].some(w=>w.endSec-w.startSec<1.999))continue;
+      const avg=(a,k)=>a.reduce((v,w)=>v+w[k],0)/a.length;
+      const a=avg(left,"power"),b=avg(right,"power");
+      if(Math.max(a,b)<1e-7)continue;
+      const rmsBefore=db(Math.sqrt(a)),rmsAfter=db(Math.sqrt(b)),rmsDelta=rmsAfter-rmsBefore;
+      const bassBefore=a>1e-8?Math.min(1,avg(left,"low")/a):null,bassAfter=b>1e-8?Math.min(1,avg(right,"low")/b):null;
+      const bassDelta=bassBefore===null||bassAfter===null?null:100*(bassAfter-bassBefore);
+      const score=Math.max(Math.abs(rmsDelta)/5,Math.abs(bassDelta??0)/24);
+      if(score>=1)hits.push({second:right[0].startSec,startSec:left[0].startSec,endSec:right[1].endSec,rmsBefore:round(rmsBefore,2),rmsAfter:round(rmsAfter,2),bassBefore:bassBefore===null?null:round(bassBefore*100,1),bassAfter:bassAfter===null?null:round(bassAfter*100,1),strength:round(Math.min(4,score),2)});
+    }
+    // Greedy nonmaximum suppression; 12 s exclusion. Bounded by duration.
+    const kept=[],occupied=new Set();
+    for(const h of hits.sort((a,b)=>b.strength-a.strength||a.second-b.second)){
+      const bin=Math.round(h.second/2);
+      if(occupied.has(bin))continue;
+      kept.push(h);for(let n=bin-5;n<=bin+5;n++)occupied.add(n);
+    }
+    return kept.sort((a,b)=>a.second-b.second).slice(0,7200);
+  }
+  // Estimate the phase of a periodic onset pattern, never a downbeat.
+  // Require high concentration and agreement of the two halves.
+  function pulsePhase(onsets,bpm,regularity,start,end){
+    if(!Number.isFinite(bpm)||!(regularity>=.55)||onsets.length<1500||end-start<15)return null;
+    const period=60/bpm,tau=2*Math.PI;
+    const fold=(lo,hi)=>{
+      let x=0,y=0,total=0;
+      for(let i=lo;i<hi;i++){const w=Math.max(0,onsets[i]-.12),angle=tau*((i+.5)/100)/period;x+=w*Math.cos(angle);y+=w*Math.sin(angle);total+=w;}
+      if(total<8)return null;
+      return {angle:Math.atan2(y,x),strength:Math.hypot(x,y)/total};
+    };
+    const middle=Math.floor(onsets.length/2),a=fold(0,middle),b=fold(middle,onsets.length),all=fold(0,onsets.length);
+    if(!a||!b||!all||Math.min(a.strength,b.strength,all.strength)<.58)return null;
+    const drift=Math.abs(Math.atan2(Math.sin(a.angle-b.angle),Math.cos(a.angle-b.angle)));
+    if(drift>Math.PI*.35)return null;
+    const offset=((all.angle/tau)%1+1)%1*period;
+    return {startSec:start,endSec:end,offsetSec:round(offset,4),bpm,concentration:round(all.strength,3)};
+  }
+
+  // The optional CLI measures original-resolution audio using FFmpeg ebur128.
+  const LOUDNESS_REVISION="ffmpeg-ebur128-v1";
+  function validateLoudness(v){
+    if(v===undefined)return undefined;
+    const valid=(x,a,b)=>typeof x==="number"&&Number.isFinite(x)&&x>=a&&x<=b;
+    if(!v||v.revision!==LOUDNESS_REVISION||!valid(v.integratedLufs,-200,20)||!valid(v.rangeLu,0,200)||!valid(v.truePeakDbtp,-200,30))throw Error("Informe de sonoridad original no válido.");
+    return {revision:LOUDNESS_REVISION,integratedLufs:v.integratedLufs,rangeLu:v.rangeLu,truePeakDbtp:v.truePeakDbtp};
+  }
+  function loudnessAdvice(v){
+    if(!v)return null;
+    return v.truePeakDbtp>0?"Pico verdadero superior a 0 dBTP: riesgo de recorte en conversión/reproducción. Revisa el máster y ensaya una nueva toma con margen; reducir ganancia de una copia no repara distorsión ya grabada.":v.truePeakDbtp> -1?"Pico verdadero próximo a escala máxima. Comprueba el margen exigido por tu destino y escucha los pasajes de mayor nivel.":"El pico verdadero medido conserva margen respecto a 0 dBTP. Revisa los requisitos de tu destino; no hay una sonoridad universal para un set.";
+  }
+  function validateStructure(v,duration){
+    if(v===undefined)return undefined;
+    const number=(x,a,b)=>typeof x==="number"&&Number.isFinite(x)&&x>=a&&x<=b,nullable=(x,a,b)=>x===null||number(x,a,b);
+    if(!v||v.revision!==STRUCTURE_REVISION||!Array.isArray(v.changes)||v.changes.length>7200||!Array.isArray(v.phases)||v.phases.length>4320)throw Error("Estructura del informe no válida.");
+    let last=-Infinity;
+    const changes=v.changes.map(x=>{
+      if(!x||!number(x.second,4,duration-4)||x.second%2!==0||x.second-last<12||x.startSec!==x.second-4||x.endSec!==x.second+4||!number(x.rmsBefore,-160,200)||!number(x.rmsAfter,-160,200)||!nullable(x.bassBefore,0,100)||!nullable(x.bassAfter,0,100)||!number(x.strength,1,4))throw Error("Candidato estructural no válido.");
+      last=x.second;return {second:x.second,startSec:x.startSec,endSec:x.endSec,rmsBefore:x.rmsBefore,rmsAfter:x.rmsAfter,bassBefore:x.bassBefore,bassAfter:x.bassAfter,strength:x.strength};
+    });
+    last=-1;
+    const phases=v.phases.map(x=>{
+      if(!x||!number(x.startSec,0,duration)||x.startSec%20!==0||x.startSec<=last||!number(x.endSec,x.startSec+15,Math.min(x.startSec+20,duration))||!number(x.bpm,59.5,210.5)||!number(x.offsetSec,0,60/x.bpm+.0001)||!number(x.concentration,.58,1))throw Error("Fase candidata no válida.");
+      last=x.startSec;return {startSec:x.startSec,endSec:x.endSec,bpm:x.bpm,offsetSec:x.offsetSec,concentration:x.concentration};
+    });
+    return {revision:STRUCTURE_REVISION,changes,phases};
+  }
+
+  function decodePcm16kWav(bytes){
+    if(!(bytes instanceof ArrayBuffer)||bytes.byteLength<44)return null;
+    const d=new DataView(bytes),str=(p,n)=>String.fromCharCode(...new Uint8Array(bytes,p,n));
+    if(str(0,4)!=="RIFF"||str(8,4)!=="WAVE")return null;
+    if(d.getUint32(4,true)+8!==bytes.byteLength)return null;
+    let format=null,pcm=null;
+    for(let i=12;i+8<=bytes.byteLength;){
+      const size=d.getUint32(i+4,true),at=i+8,end=at+size;
+      if(end>bytes.byteLength)return null;
+      const name=str(i,4);
+      if(name==="fmt "){if(size<16||format)return null;format={encoding:d.getUint16(at,true),channels:d.getUint16(at+2,true),rate:d.getUint32(at+4,true),align:d.getUint16(at+12,true),bits:d.getUint16(at+14,true)};}
+      if(name==="data"){if(pcm)return null;pcm={at,size};}
+      i=end+(size%2);
+    }
+    if(!format||!pcm||format.encoding!==1||format.rate!==RATE||![1,2].includes(format.channels)||format.bits!==16||format.align!==format.channels*2||pcm.size%format.align)return null;
+    const length=pcm.size/format.align,duration=length/RATE;
+    if(duration<10||duration>45*60)return null;
+    const channels=Array.from({length:format.channels},()=>new Float32Array(length));
+    for(let i=0;i<length;i++)for(let c=0;c<channels.length;c++)channels[c][i]=d.getInt16(pcm.at+i*format.align+c*2,true)/32768;
+    return {duration,sampleRate:RATE,numberOfChannels:channels.length,getChannelData:i=>channels[i]};
+  }
+function localOptionsFor(r){
+  const m=minuteReviews(r,r.coachContext),candidates=[];
+  // Prioritize distinct measured categories and minutes; always retain manual
+  // fallback. The LLM only ranks approved, evidence-linked task identifiers.
+  for(const min of m){
+    for(const a of min.advice.filter(a=>a.type==="measured"))candidates.push({minute:min.index+1,kind:a.kind,startSec:a.startSec,endSec:a.endSec,title:a.title,exercise:a.exercise,check:a.check,evidence:a.evidence});
+  }
+  candidates.sort((a,b)=>(a.kind==="level"?0:1)-(b.kind==="level"?0:1)||a.startSec-b.startSec);
+  const selected=[],seen=new Set();
+  for(const a of candidates){if(seen.has(a.kind))continue;selected.push(a);seen.add(a.kind);}
+  for(const a of candidates){if(selected.length>=12)break;if(!selected.includes(a))selected.push(a);}
+  for(const min of [m[0],m[Math.floor(m.length/2)],m.at(-1)]){
+    for(const a of min.advice.filter(x=>x.type==="manual").slice(0,2)){
+      if(selected.some(x=>x.title===a.title&&x.minute===min.index+1))continue;
+      selected.push({minute:min.index+1,kind:"manual",startSec:min.startSec,endSec:min.endSec,title:a.title,exercise:a.exercise,check:a.check,evidence:[]});
+    }
+  }
+  return {context:coachContext(r.coachContext||{}),sourceMode:r.sourceMode||"unknown",options:selected.map((a,i)=>({id:i+1,...a}))};
+}
+
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
       this.alpha=1-Math.exp(-2*Math.PI*180/RATE);this.frameN=0;this.frameLow=0;this.frameHigh=0;this.modPower=0;this.modN=0;this.modulation=[];
       this.prevLow=0;this.prevHigh=0;this.avgLow=0;this.avgHigh=0;this.onsets=[];
-      this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.timeline=[];this.finished=false;
+      this.winN=0;this.winL=0;this.winR=0;this.winLow=0;this.winNear=0;this.winPeak=0;this.timeline=[];this.finished=false;this.structureFrames=[];this.phases=[];this.fineN=0;this.finePower=0;this.fineLow=0;
     }
     // Same-rate mono or stereo Float32Array; never writes input.
     push(left,right=left){
@@ -474,6 +601,8 @@
         this.lowL+=this.alpha*(l-this.lowL);this.lowR+=this.alpha*(r-this.lowR);
         const low=(this.lowL*this.lowL+this.lowR*this.lowR)/2;
         const hl=l-this.lowL,hr=r-this.lowR,high=(hl*hl+hr*hr)/2;
+        this.fineN++;this.finePower+=(sl+sr)/2;this.fineLow+=low;
+        if(this.fineN===RATE*2){this.structureFrames.push({startSec:(this.count-this.fineN)/RATE,endSec:this.count/RATE,power:this.finePower/this.fineN,low:this.fineLow/this.fineN});this.fineN=0;this.finePower=0;this.fineLow=0;}
         this.winLow+=low;this.frameLow+=low;this.frameHigh+=high;this.frameN++;
         if(this.frameN===FRAME)this.flushFrame();
         if(this.winN===RATE*WINDOW)this.flushWindow();
@@ -490,6 +619,7 @@
       if(!this.winN)return;
       const n=this.winN,ms=(this.winL+this.winR)/(2*n),start=(this.count-n)/RATE;
       const result=ms>1e-8?pulse(this.onsets,this.opts,this.modulation):{bpm:null,regularity:null};
+      const phase=pulsePhase(this.onsets,result.bpm,result.regularity,round(start,6),round(this.count/RATE,6));if(phase)this.phases.push(phase);
       this.timeline.push({startSec:round(start,6),endSec:round(this.count/RATE,6),rmsDbfs:round(db(Math.sqrt(ms))),
         samplePeakDbfs:round(db(this.winPeak)),lowBandRatio:ms>1e-8?round(Math.min(1,this.winLow/n/ms),3):null,
         nearFullScalePct:round(100*this.winNear/(2*n),4),...result});
@@ -529,8 +659,8 @@
           energySpreadDb:energies.length?round(quantile(energies,.9)-quantile(energies,.1)):null,
           bpm:bpm===null?null:round(bpm,1),pulseRegularity:regularity===null?null:round(regularity,3),
           tempoCoveragePct:active.length?round(100*measured.length/active.length,1):null},
-        timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
+        timeline:this.timeline,...this.envelope.finish(),structure:{revision:STRUCTURE_REVISION,changes:structuralChanges(this.structureFrames,this.count/RATE),phases:this.phases},findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,windowEvidence,rangeLabel,RETAKE_REVISION,retakeCompare,retakeText};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,windowEvidence,rangeLabel,RETAKE_REVISION,retakeCompare,retakeText,STRUCTURE_REVISION,structuralChanges,pulsePhase,validateStructure,decodePcm16kWav,localOptionsFor,LOUDNESS_REVISION,validateLoudness,loudnessAdvice};
 });

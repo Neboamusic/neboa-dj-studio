@@ -10,7 +10,11 @@ Run `node benchmarks/genre-coach.cjs`. No dependencies, downloads, copyrighted m
 - The regular regression suite also covers tempo/energy/bass changes, clipping indicators, mono/stereo, short tails, chunk independence, CSV escaping and real FFmpeg decoding. Browser smoke exercises both profile selections, phrase range arithmetic, review status, exports, privacy and layout.
 - Results demonstrate reproducibility on specified synthetic fixtures, **not precision on real club mixes**. A tone burst is not techno or tech house music.
 
-## Proposed real-set evaluation (not yet run)
+## Structure Lab fixtures
+
+Two generated sequences, each with three independently specified gain steps at 20, 40 and 60 seconds, test the fine signal-change candidates with ±2 s tolerance. Precision and recall here refer only to these constructed gain steps, not real track transitions. The optional private smoke test verifies playback and report export without publishing the recording. It is not independent annotation.
+
+## Proposed independently annotated real-set evaluation (not yet run)
 
 Use your own recordings or contributions with explicit rights and consent from all relevant rights holders. Do not upload commercial DJ recordings, track names, personal reports or library files to public GitHub issues. Keep source audio locally; publicly share synthetic reproducers or aggregated, reviewed metrics only.
 

@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.8.0--beta.1-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.9.0--beta.1-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.8.0-beta.1) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.9.0-beta.1) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
@@ -47,6 +47,16 @@ These ranges are **starting settings, not genre definitions**. The DJ chooses th
 </div>
 
 **[Coaching method and contributing rules](docs/COACHING-PROFILES.md) · [Synthetic benchmark](docs/BENCHMARKS.md) · [Open issues](https://github.com/Neboamusic/neboa-dj-studio/issues) · [Contribution guide](CONTRIBUTING.md)**
+
+## Structure Lab — listen to finer changes
+
+Review candidates on a two-second grid, compare the four seconds before and after, and rehearse with the original recording. Use conservative pulse proposals, user-confirmed playlist/history metadata, optional original LUFS/true peak, and an opt-in local-model task-ranking adapter. No automatic track identification or artistic score.
+
+<a href="docs/screenshots/v090/structure-desktop.jpg"><img src="docs/screenshots/v090/structure-desktop.jpg" alt="Real generated-demo minute review with fine signal-change candidate, A/B action and measured evidence" width="1150"></a>
+
+*Actual synthetic-demo capture; a change candidate is not an identified transition.*
+
+**[Structure Lab](docs/STRUCTURE-LAB.md) · [Optional local model](docs/LOCAL-MENTOR.md) · [History import](docs/TRACK-MAP.md)**
 
 ## Retake Lab — close the practice loop
 
@@ -131,7 +141,7 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 
-**Documentation:** [Retake Lab](docs/RETAKE-LAB.md) · [Minute Coach](docs/MINUTE-COACH.md) · [Track Map](docs/TRACK-MAP.md) · [Coaching profiles](docs/COACHING-PROFILES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+**Documentation:** [Structure Lab](docs/STRUCTURE-LAB.md) · [Local Mentor](docs/LOCAL-MENTOR.md) · [Retake Lab](docs/RETAKE-LAB.md) · [Minute Coach](docs/MINUTE-COACH.md) · [Track Map](docs/TRACK-MAP.md) · [Coaching profiles](docs/COACHING-PROFILES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 ---
 
@@ -145,6 +155,7 @@ La biblioteca, USB, Camelot y Mix Coach funcionan abriendo `index.html`, sin cue
 
 ## Funciones disponibles
 
+- **Structure Lab:** candidatos de cambio fino, pulso candidato, importación de listas, sonoridad original opcional y ruta WAV compatible. [Guía](docs/STRUCTURE-LAB.md).
 - **Retake Lab:** compara dos minutos de tomas distintas, con selección manual, criterios de comparabilidad y exportación local. [Guía](docs/RETAKE-LAB.md).
 - **Minute Coach:** revisión de cada minuto, con rangos de métricas, avisos con evidencia, dos ejercicios manuales por tramo, escucha acotada, seguimiento y exportación de informe en texto. [Guía](docs/MINUTE-COACH.md).
 - **Track Map:** marca las entradas de pistas, importa TSV con tiempos, consulta metadatos declarados y ventanas medidas alrededor del relevo. Exportación privada separada. No detecta identidades ni escribe Rekordbox. [Guía](docs/TRACK-MAP.md).

@@ -9,7 +9,7 @@ assert.equal(ff.status,0,String(ff.stderr));
 const types={".html":"text/html",".css":"text/css",".js":"application/javascript",".webmanifest":"application/manifest+json",".jpg":"image/jpeg"};
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,"http://127.0.0.1").pathname.slice(1)||"session-coach.html";
-  const allowed=new Set(["session-coach.html","session-coach-ui.js","session-coach-core.js","session-coach-worker.js","session-coach.css","styles.css","site.webmanifest","assets/neboa-avatar.jpg"]);
+  const allowed=new Set(["session-coach.html","core.js","session-coach-ui.js","session-coach-core.js","session-coach-worker.js","session-coach.css","styles.css","site.webmanifest","assets/neboa-avatar.jpg"]);
   if(!allowed.has(name)){res.writeHead(404);res.end();return;}
   res.setHeader("Content-Type",types[path.extname(name)]||"application/octet-stream");res.end(fs.readFileSync(path.join(root,name)));
 });
@@ -57,7 +57,7 @@ const server=http.createServer((req,res)=>{
       await wait(100);
     }
     const capture=async(name)=>{
-      if(!process.env.NEBOA_SCREENSHOT_DIR||(process.env.NEBOA_SCREENSHOT_ONLY==="minute"&&!name.startsWith("minute-coach-"))||(process.env.NEBOA_SCREENSHOT_ONLY==="retake"&&!name.startsWith("retake-")))return;
+      if(!process.env.NEBOA_SCREENSHOT_DIR||(process.env.NEBOA_SCREENSHOT_ONLY==="minute"&&!name.startsWith("minute-coach-"))||(process.env.NEBOA_SCREENSHOT_ONLY==="retake"&&!name.startsWith("retake-"))||(process.env.NEBOA_SCREENSHOT_ONLY==="structure"&&!name.startsWith("structure-")))return;
       const shot=await call("Page.captureScreenshot",{format:"jpeg",quality:75,fromSurface:true});
       fs.writeFileSync(path.join(process.env.NEBOA_SCREENSHOT_DIR,name+".jpg"),Buffer.from(shot.data,"base64"));
     };
@@ -70,6 +70,19 @@ const server=http.createServer((req,res)=>{
     await checkLayout("analyzed");await capture("analyzed-desktop");
     assert.equal(await evaluate("document.getElementById('mentorGenre').value"),"techno");
     assert.equal(await evaluate("document.getElementById('minuteCount').textContent"),"2");
+    assert.ok(await evaluate("document.querySelector('.structure-review').textContent.includes('candidato(s)')"));
+    assert.ok(await evaluate("document.querySelector('.structure-row').textContent.includes('RMS')"));
+    if(process.env.NEBOA_SCREENSHOT_ONLY==="structure"){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.querySelector('.structure-review').scrollIntoView({block:'center',behavior:'instant'})");await wait(150);await capture("structure-desktop");
+      await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.querySelector('.structure-review').scrollIntoView({block:'center',behavior:'instant'})");await wait(150);await capture("structure-mobile");
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:960,deviceScaleFactor:1,mobile:false});
+    }
+
+    await evaluate("document.getElementById('seekPosition').value=5;document.getElementById('seekPosition').dispatchEvent(new Event('input'));document.getElementById('phraseSuggest').click()");
+    assert.ok(await evaluate("document.getElementById('phraseStatus').textContent.includes('NO es el primer tiempo')||document.getElementById('phraseStatus').textContent.includes('Sin fase candidata')"));
+
     assert.equal(await evaluate("document.getElementById('minuteCandidateCount').textContent"),"1");
     assert.ok(await evaluate("document.querySelector('.minute-tip.measured').textContent.includes('RMS entre primera y última ventana')"));
     assert.equal(await evaluate("document.querySelectorAll('.minute-tip.manual').length"),2);
@@ -175,12 +188,23 @@ const server=http.createServer((req,res)=>{
     assert.equal(exported.marks[0].note,"Ensayo de frase");assert.deepEqual(exported.minuteReviewed,[0]);
     assert.equal(exported.schema,"neboa-session-coach/1");
     assert.equal(exported.sourceMode,"synthetic");assert.deepEqual(exported.coachContext,{genre:"techno",slot:"practice",goal:"flow"});assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.equal(exported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
-    const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
+    const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT",originalLoudness:{revision:"ffmpeg-ebur128-v1",integratedLufs:-8.5,rangeLu:4.2,truePeakDbtp:2.1,privatePath:"MUST_NOT_EXPORT"}}));
     await call("DOM.enable");const doc=await call("DOM.getDocument");
     const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
+    // A fake model transport tests the end-to-end import contract, not inference.
+    const adapter=require("../session-coach-local-ai.cjs"),model="synthetic-test:local";
+    const plan=await adapter.runCoach(exported,model,async(method,p,body)=>p==="/api/tags"?{models:[{name:model,size:123,digest:"a".repeat(64)}]}:p==="/api/show"?{details:{format:"gguf"}}:{response:JSON.stringify({ids:body.format.properties.ids.items.enum.slice(0,body.format.properties.ids.minItems)})});
+    const planFile=path.join(profile,"generated-local-plan.json");fs.writeFileSync(planFile,JSON.stringify({...plan,tasks:[{title:"UNTRUSTED PLAN TEXT"}]}));
+    await setFile("#localPlanFile",[planFile]);await until("document.getElementById('localPlanStatus').textContent.includes('Prioridad importada')");
+    assert.ok(await evaluate("document.getElementById('localPlanTasks').children.length===3 && !document.getElementById('localPlanTasks').textContent.includes('UNTRUSTED PLAN TEXT')"));
+    const badPlan=path.join(profile,"bad-local-plan.json");fs.writeFileSync(badPlan,JSON.stringify({...plan,evidenceKey:"0".repeat(64)}));
+    await setFile("#localPlanFile",[badPlan]);await until("document.getElementById('localPlanStatus').textContent.includes('no corresponde')");
+    assert.equal(await evaluate("document.getElementById('localPlanTasks').children.length"),0);
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
+    assert.equal(imported.originalLoudness.truePeakDbtp,2.1);assert.equal(imported.originalLoudness.privatePath,undefined);
+    assert.ok(await evaluate("document.getElementById('originalLoudness').textContent.includes('2.1 dBTP')&&document.getElementById('originalLoudness').textContent.includes('riesgo de recorte')"));
     assert.equal(imported.privatePath,undefined);assert.deepEqual(imported.minuteReviewed,[0]);assert.equal(await evaluate("document.getElementById('minuteDoneCount').textContent"),"1");assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.coachContext,exported.coachContext);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("window.__originalDecode=OfflineAudioContext.prototype.decodeAudioData;OfflineAudioContext.prototype.decodeAudioData=()=>new Promise(()=>{});document.getElementById('analyzeSession').click()");
@@ -242,6 +266,29 @@ const server=http.createServer((req,res)=>{
     await setFile("#mapFile",[mapJSON]);await until("document.querySelectorAll('.map-row').length===2");
     assert.deepEqual(await grab("mapExport"),privateMap);
     await evaluate("document.querySelectorAll('.map-select')[1].click()");
+    // Official-export-shaped XML and playlist TSV: prepare a row without making
+    // up its position, never read Location, require an explicit add.
+    const history=path.join(profile,"history.xml");
+    fs.writeFileSync(history,'<?xml version="1.0"?><DJ_PLAYLISTS Version="1.0.0"><PRODUCT Name="rekordbox" Version="7"/><COLLECTION Entries="2"><TRACK TrackID="1" Name="Fictional history A" Artist="Demo Artist" AverageBpm="128" Tonality="8A" Location="file://localhost/PRIVATE_PATH"/><TRACK TrackID="2" Name="Fictional history B" Artist="Demo Artist" AverageBpm="129" Tonality="9A"/></COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT" Count="1"><NODE Type="1" Name="Fictional history" KeyType="0" Entries="2"><TRACK Key="1"/><TRACK Key="2"/></NODE></NODE></PLAYLISTS></DJ_PLAYLISTS>');
+    await setFile("#historyFile",[history]);await until("!document.getElementById('historyTrack').disabled");
+    await evaluate("document.getElementById('historyTrack').value='1';document.getElementById('historyTrack').dispatchEvent(new Event('change'));document.getElementById('seekPosition').value=55;document.getElementById('seekPosition').dispatchEvent(new Event('input'));document.getElementById('historyUse').click()");
+    assert.equal(await evaluate("document.getElementById('mapTitle').value"),"Fictional history B");
+    assert.equal(await evaluate("document.getElementById('mapTime').value"),"55");
+    assert.equal(await evaluate("document.querySelectorAll('.map-row').length"),2);
+    await evaluate("document.getElementById('mapAdd').click()");
+    assert.equal((await grab("mapExport")).entries.length,3);
+    assert.ok(!JSON.stringify(await grab("mapExport")).includes("PRIVATE_PATH"));
+    await evaluate("document.querySelectorAll('.map-row')[2].querySelector('[aria-label^=Quitar]').click()");
+    const playlist=path.join(profile,"playlist.tsv");fs.writeFileSync(playlist,"Track Title\tArtist\tBPM\tKey\nFictional history C\tDemo Artist\t130\t10A\n");
+    await setFile("#historyFile",[playlist]);await until("document.getElementById('historyTrack').options.length===2");
+    await evaluate("document.getElementById('historyTrack').value='0';document.getElementById('historyTrack').dispatchEvent(new Event('change'));document.getElementById('historyUse').click()");
+    assert.equal(await evaluate("document.getElementById('mapTitle').value"),"Fictional history C");
+    if(process.env.NEBOA_SCREENSHOT_ONLY==="structure"){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.querySelector('#trackMapSection .history-import').open=true;document.getElementById('trackMapSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("structure-history");
+    }
+
+    assert.equal(await evaluate("document.querySelectorAll('.map-row').length"),2);
     await checkLayout("mapped");
     if(process.env.NEBOA_SCREENSHOT_DIR&&process.env.NEBOA_SCREENSHOT_ONLY!=="minute"){
       await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
@@ -314,9 +361,17 @@ const server=http.createServer((req,res)=>{
       await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('retakePanel').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("retake-mobile");
     }
 
+    const pcm=path.join(profile,"generated-pcm16k.wav");
+    const pcmMade=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=110:sample_rate=16000:duration=21","-c:a","pcm_s16le",pcm]);
+    assert.equal(pcmMade.status,0,String(pcmMade.stderr));
+    await setFile("#sessionFile",[pcm]);await until("Math.abs(document.getElementById('sessionAudio').duration-21)<.01");
+    await evaluate("document.getElementById('pcmWavMode').checked=true;document.getElementById('analyzeSession').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
+    const pcmReport=await grab("exportReport");assert.equal(pcmReport.analysisMode,"pcm16k-wav");
+    assert.equal(pcmReport.structure.revision,"structure-candidates-v1");
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true,minuteCoach:true,minutePreview:true,minuteReportPrivacy:true,minutePaging:true,retakeLab:true,knownGainDeltaDb:delta,sourceAudioUnchanged:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true,minuteCoach:true,minutePreview:true,minuteReportPrivacy:true,minutePaging:true,retakeLab:true,knownGainDeltaDb:delta,sourceAudioUnchanged:true,structuralCandidates:true,historyImport:true,localMentorPlanContract:true,pcmWavFallback:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

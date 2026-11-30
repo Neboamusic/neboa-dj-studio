@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.9.0-beta.1 · Structure Lab · 30 noviembre 2026
+
+- Candidatos finos de cambio RMS/graves (rejilla 2 s, contexto de 8 s), propuesta conservadora de fase de pulso, consejos y A/B por minuto; abstención explícita.
+- Importación de listas XML/TSV de Rekordbox con tiempos manuales; modo compatible WAV PCM 16-bit / 16 kHz; sonoridad original LUFS/LRA/dBTP mediante CLI opcional.
+- Adaptador optativo Ollama que prioriza IDs de tareas existentes y plan JSON con huella verificable; sin descargas ni inferencia certificada con pesos reales.
+- Pruebas sintéticas y flujo de reproducción/consulta sobre una grabación privada autorizada con SHA-256 intacto. Ningún audio o resultado privado publicado.
+
 ## v0.8.0-beta.1 · Retake Lab · 30 noviembre 2026
 
 - Comparación de dos minutos seleccionados manualmente en informes de tomas distintas; abstención si método, origen, contexto, rango BPM o ventanas completas no coinciden.

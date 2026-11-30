@@ -51,3 +51,10 @@ ff4ad8abd32d6b0ef5da405be2b676b0db321587217b9ca5059a3a0424ca549f  v070/minute-co
 Actual Chromium desktop and mobile captures of two generated 60-second WAVs with a known gain difference. No real DJ recordings, track data or personal paths.
 d18cff55d87f0e0931aecda2052ec141d0de801a96eafb14066deb6781fe3602  v080/retake-desktop.jpg
 e87ee2cf01ef5a1488d61961d4a2fdf007f6704574e667f0810d9c1a3b68d0f2  v080/retake-mobile.jpg
+
+## Structure Lab v0.9.0-beta.1
+
+Actual Chromium desktop and mobile captures of the generated demo and fictional playlist. No private recording, filenames, reports or model output.
+c3b81af55d42ef82600a181e250ad56e99d5ea5e4e817a2be7fff89ced0ea187  v090/structure-desktop.jpg
+a73dda501f3567c23f55406a38167bcd3aef1899dd426f7fce1778bb9ca19073  v090/structure-history.jpg
+16b233baa8b0680b433e288ebdee6ac77b4f81f793d730cbd8c9916136b93adc  v090/structure-mobile.jpg

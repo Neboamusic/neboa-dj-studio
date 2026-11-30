@@ -49,6 +49,11 @@
 - Cierra el ciclo grabar → analizar → practicar → grabar de nuevo → comparar. Dos minutos seleccionados por el DJ; diferencias solo cuando método, contexto y ventanas completas son compatibles.
 - RMS combinado en potencia, métricas faltantes explícitas, escucha comparativa por objetivo, A/B de la toma actual y TXT local. [Guía](docs/RETAKE-LAB.md).
 
+## 1.7. Structure Lab 0.9.0-beta.1
+
+- Candidatos de cambio de señal en rejilla de 2 s y propuestas conservadoras de pulso; no identificación de transición/downbeat. Importación de XML/texto con metadatos y tiempos confirmados por el DJ.
+- Sonoridad original EBU R128 opcional, modo PCM WAV compatible, adaptador de modelo local con contrato validado y plan importable; inferencia real pendiente. [Guía](docs/STRUCTURE-LAB.md).
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

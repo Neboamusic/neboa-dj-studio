@@ -9,7 +9,7 @@ const wav=path.join(profile,"generated.wav");
 const ff=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=440:duration=21","-c:a","pcm_s16le",wav]);
 assert.equal(ff.status,0,String(ff.stderr));
 const types={".html":"text/html",".css":"text/css",".js":"application/javascript",".webmanifest":"application/manifest+json",".jpg":"image/jpeg"};
-const allowed=new Set(["session-coach.html","session-coach-ui.js","session-coach-core.js","session-coach-worker.js","session-coach.css","site.webmanifest","assets/neboa-avatar.jpg"]);
+const allowed=new Set(["session-coach.html","core.js","session-coach-ui.js","session-coach-core.js","session-coach-worker.js","session-coach.css","site.webmanifest","assets/neboa-avatar.jpg"]);
 const server=http.createServer((req,res)=>{
   const name=new URL(req.url,"http://127.0.0.1").pathname.slice(1)||"session-coach.html";
   if(!allowed.has(name)){res.writeHead(404);res.end();return;}
@@ -104,11 +104,23 @@ const server=http.createServer((req,res)=>{
       await action("document.getElementById('seekPosition').value=5;document.getElementById('seekPosition').dispatchEvent(new Event('input'))");
       await until("Math.abs(document.getElementById('sessionAudio').currentTime-5)<.2");
     }
+    // Explicit alternative PCM path, no Web Audio decoder required. It
+    // remains distinct from native decode and CLI mode in report metadata.
+    const pcm=path.join(profile,"generated-pcm16k.wav");
+    const made=spawnSync("ffmpeg",["-nostdin","-v","error","-f","lavfi","-i","sine=frequency=110:sample_rate=16000:duration=21","-c:a","pcm_s16le",pcm]);
+    assert.equal(made.status,0,String(made.stderr));
+    const input=await run("document.getElementById('sessionFile')");
+    await call("input.setFiles",{context,element:{sharedId:input.sharedId},files:[pcm]});
+    await until("Number.isFinite(document.getElementById('sessionAudio').duration)&&Math.abs(document.getElementById('sessionAudio').duration-21)<.01");
+    await action("document.getElementById('pcmWavMode').checked=true;document.getElementById('analyzeSession').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
+    const pcmReport=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
+    assert.equal(pcmReport.analysisMode,"pcm16k-wav");assert.equal(pcmReport.structure.revision,"structure-candidates-v1");
     const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length})");
     assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
     const remote=requests.filter(u=>/^https?:/.test(u)&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({browser:"Firefox "+(session.capabilities?.browserVersion||""),demo,layout,manualAB:true,playback:true,reviewProgress:true,csv:true,chartModes:true,genreMentor:true,phraseLab:true,actualSyntheticWav:audio,nativeDecode,cliFallback:nativeDecode!=="passed",externalRequests:remote.length,jsExceptions:errors.length}));
+    console.log(JSON.stringify({browser:"Firefox "+(session.capabilities?.browserVersion||""),demo,layout,manualAB:true,playback:true,reviewProgress:true,csv:true,chartModes:true,genreMentor:true,phraseLab:true,actualSyntheticWav:audio,nativeDecode,cliFallback:nativeDecode!=="passed",pcmWavFallback:true,externalRequests:remote.length,jsExceptions:errors.length}));
     await call("session.end").catch(()=>{});
   }finally{
     if(ws)ws.close();

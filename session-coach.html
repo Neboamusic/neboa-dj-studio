@@ -10,14 +10,15 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Session Coach by NEBØA">
   <meta property="og:description" content="Open-source local-first coaching for techno and tech house DJs. Review measured audio, practise phrases, build your groove and compare sessions. No upload or account.">
-  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/v070/minute-coach-house.jpg">
-  <meta property="og:image:alt" content="Session Coach real minute-by-minute coaching workspace with synthetic demo">
+  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/v090/structure-desktop.jpg">
+  <meta property="og:image:alt" content="Session Coach real minute-by-minute fine signal-change workspace with synthetic demo">
   <meta property="og:url" content="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
   <link rel="manifest" href="site.webmanifest">
   <link rel="icon" href="assets/neboa-avatar.jpg" type="image/jpeg">
   <link rel="stylesheet" href="session-coach.css">
+  <script defer src="core.js"></script>
   <script defer src="session-coach-core.js"></script>
   <script defer src="session-coach-ui.js"></script>
 </head>
@@ -45,7 +46,7 @@
     <div class="nav-bottom"><div class="local-dot"></div><div><b>LOCAL MODE</b><small>Tu música no sale de aquí.</small></div></div>
   </aside>
   <main id="workspace" class="studio-main">
-    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.8.0 B1</div></header>
+    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.9.0 B1</div></header>
     <section class="intro">
       <div><div class="eyebrow"><span class="eyeline"></span> TECHNO + TECH HOUSE / PERFORMANCE LAB</div><h1>Session <em>Coach.</em></h1><p>Entrena tu identidad sonora. Analiza techno y tech house minuto a minuto y convierte las mediciones en ejercicios concretos.</p></div>
       <div class="intro-actions"><label class="button secondary import-button">Importar informe<input id="reportFile" type="file" accept=".json,application/json"></label><button class="button primary" id="exportReport" disabled>Exportar JSON <span>↗</span></button><button class="button secondary" id="exportPracticeCSV" disabled>CSV de práctica <span>↗</span></button></div>
@@ -66,7 +67,7 @@
         <button id="demoSession" class="button secondary">Probar demo <span>▷</span></button>
         <a class="sub-link" href="https://github.com/Neboamusic/neboa-dj-studio/blob/main/docs/SESSION-COACH.md">Sesiones largas / CLI ↗</a>
       </div>
-      <progress id="sessionProgress" max="100" value="0" hidden></progress>
+      <label class="pcm-option"><input id="pcmWavMode" type="checkbox"> Modo compatible WAV PCM 16-bit / 16 kHz (sin decodificador Web Audio)</label><progress id="sessionProgress" max="100" value="0" hidden></progress>
       </div>
       <p id="sessionStatus" role="status" aria-live="polite">Selecciona una grabación o prueba la demo. El audio original queda intacto.</p>
     </section>
@@ -78,12 +79,12 @@
       <div class="result-heading"><div><div class="eyebrow">02 / SESSION INTELLIGENCE</div><h2 id="reportTitle">Análisis de sesión</h2></div><span id="reportMode" class="mode-tag">MEDICIÓN LOCAL</span></div>
       <div id="coachMetrics" class="coach-metrics metrics-collapsed"></div>
       <button id="moreMetrics" class="button secondary compact metrics-toggle" aria-expanded="false" aria-controls="coachMetrics">Más métricas ＋</button>
-      <nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#mentorSection">◎ Mentor</a><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#minuteSection">◷ Minutos</a><a href="#trackMapSection">≋ Pistas</a><a href="#compareSection">↗ Comparar</a></nav>
+      <div id="originalLoudness" class="panel original-loudness" hidden></div><nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#mentorSection">◎ Mentor</a><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#minuteSection">◷ Minutos</a><a href="#trackMapSection">≋ Pistas</a><a href="#compareSection">↗ Comparar</a></nav>
       <section id="mentorSection" class="panel mentor-panel" aria-labelledby="mentorTitle">
         <header class="panel-head"><div><div class="eyebrow">PERSONAL COACH / EXPLAINABLE RULES</div><h2 id="mentorTitle">Tu plan de entrenamiento</h2></div><button id="exportCoachBrief" class="button secondary compact">Descargar brief local ↗</button></header>
         <div class="mentor-controls"><label>Estilo declarado<select id="mentorGenre"><option value="techno">Techno</option><option value="tech-house">Tech house</option><option value="neutral">Sin perfil</option></select></label><label>Momento del set<select id="mentorSlot"><option value="practice">Ensayo</option><option value="warmup">Warm-up</option><option value="peak">Peak time</option><option value="closing">Closing</option></select></label><label>Objetivo<select id="mentorGoal"><option value="flow">Flujo y narrativa</option><option value="bass">Intercambio de graves</option><option value="rhythm">Continuidad rítmica</option><option value="phrasing">Fraseo y entradas</option><option value="levels">Ganancia y nivel</option></select></label></div>
         <p id="mentorContext" class="panel-note"></p><div id="mentorTasks" class="mentor-tasks"></div>
-        <a class="button secondary compact" href="#minuteSection">Ver todos los minutos →</a><p class="mentor-foot">Consejos basados en reglas y mediciones, no IA generativa ni evaluación artística. El brief contiene contexto y valores medidos, no audio, nombres de archivo ni notas personales; puedes usarlo voluntariamente con un modelo local. Nada se envía.</p>
+        <a class="button secondary compact" href="#minuteSection">Ver todos los minutos →</a><details class="history-import"><summary>Mentor de IA local · opcional</summary><p>Exporta tu JSON y ejecuta el adaptador CLI con un modelo personal ya instalado, sin nube. Importa el plan devuelto para priorizar ejercicios existentes; no aceptamos afirmaciones nuevas del modelo.</p><a class="sub-link" href="https://github.com/Neboamusic/neboa-dj-studio/blob/main/docs/LOCAL-MENTOR.md">Guía del adaptador local ↗</a><label class="button secondary import-button">Importar plan local JSON<input id="localPlanFile" type="file" accept=".json,application/json"></label><p id="localPlanStatus" role="status" class="panel-note">Sin plan local. El mentor de reglas funciona sin IA.</p><div id="localPlanTasks"></div></details><p class="mentor-foot">Consejos basados en reglas y mediciones, no IA generativa ni evaluación artística. El brief contiene contexto y valores medidos, no audio, nombres de archivo ni notas personales; puedes usarlo voluntariamente con un modelo local. Nada se envía.</p>
       </section>
       <div class="analysis-workbench"><section id="timelineSection" class="panel timeline-panel" aria-labelledby="timelineTitle">
         <header class="panel-head"><div><div class="eyebrow">SIGNAL VIEW</div><h2 id="timelineTitle">Timeline de sesión</h2></div><div class="chart-toolbar" role="group" aria-label="Zoom temporal"><button class="button compact secondary" id="zoomOut" aria-label="Alejar">−</button><span id="zoomLabel">1×</span><button class="button compact secondary" id="zoomIn" aria-label="Acercar">＋</button><button class="button compact secondary" id="zoomReset">Todo</button></div></header>
@@ -101,7 +102,7 @@
           <p id="rangeHint">Elige un aviso o sitúa el cursor y fija A y B para ensayar cualquier tramo.</p>
         </div>
         <details class="phrase-lab"><summary>Phrase Lab · Ensaya compases desde el cursor</summary><p>Marca de oído el primer tiempo. Elige un BPM verificado o utiliza la estimación de la ventana como punto de partida; no detectamos el downbeat ni el fraseo real.</p>
-          <div class="phrase-controls"><label>Inicio (s)<input id="phraseStart" type="number" min="0" step=".1" value="0"></label><label>BPM<input id="phraseBpm" type="number" min="60" max="210" step=".1" placeholder="BPM"></label><label>Compases (4/4)<select id="phraseBars"><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></label><button id="phraseUseCursor" class="button secondary compact">Usar cursor</button><button id="phraseApply" class="button primary compact">Crear A/B</button></div><p id="phraseStatus" role="status" aria-live="polite">Duración aproximada a tempo constante.</p>
+          <div class="phrase-controls"><label>Inicio (s)<input id="phraseStart" type="number" min="0" step=".1" value="0"></label><label>BPM<input id="phraseBpm" type="number" min="60" max="210" step=".1" placeholder="BPM"></label><label>Compases (4/4)<select id="phraseBars"><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></label><button id="phraseUseCursor" class="button secondary compact">Usar cursor</button><button id="phraseSuggest" class="button secondary compact">Proponer pulso</button><button id="phraseApply" class="button primary compact">Crear A/B</button></div><p id="phraseStatus" role="status" aria-live="polite">Duración aproximada a tempo constante.</p>
         </details>
         <div class="signal-tabs" role="group" aria-label="Medidas de la gráfica"><button id="chartEnergy" class="button compact secondary" aria-pressed="true">Energía / graves</button><button id="chartTempo" class="button compact secondary" aria-pressed="false">Tempo / pulso</button><button id="chartLevels" class="button compact secondary" aria-pressed="false">Nivel / picos</button></div>
         <div class="chart-wrap"><canvas id="energyChart" width="1000" height="210" role="img" aria-label="Evolución RMS y proporción de graves; tabla de datos disponible."></canvas></div>
@@ -130,6 +131,7 @@
         <header class="panel-head"><div><div class="eyebrow">TRACK MAP / DECLARED CONTEXT</div><h2 id="trackMapTitle">Mapa de pistas y mezclas</h2></div><span id="mapCount" class="count-tag">0 entradas</span></header>
         <p class="panel-note">Marca los instantes de entrada que has comprobado de oído o anotado durante el set. No identificamos las pistas ni sus límites reales. El mapa es independiente del audio y de los informes de análisis.</p>
         <div class="map-layout"><div class="map-input">
+          <details class="history-import"><summary>Importar historial / playlist oficial de Rekordbox</summary><p>Exporta el historial como playlist y la colección en XML, o abre una playlist exportada como texto tabulado con columnas de título y artista. Confirma los tiempos tú mismo: nunca convertimos el orden de reproducción en tiempos de entrada.</p><label class="button secondary import-button">Abrir XML / TSV<input id="historyFile" type="file" accept=".xml,.txt,.tsv,.csv"></label><label>Playlist <select id="historyPlaylist" disabled><option value="">Selecciona un archivo</option></select></label><label>Pista <select id="historyTrack" disabled><option value="">Selecciona playlist</option></select></label><button id="historyUse" class="button secondary compact" disabled>Preparar entrada en cursor</button><p id="historyStatus" class="panel-note" role="status">No se accede a la base de datos de Rekordbox ni a los archivos de música.</p></details>
           <div class="map-file-actions"><label class="button secondary import-button">Importar TSV / mapa JSON<input id="mapFile" type="file" accept=".tsv,.json,text/tab-separated-values,application/json"></label><button id="mapTemplate" class="button secondary compact">Plantilla TSV</button><button id="mapExport" class="button secondary compact" disabled>Guardar mapa privado ↗</button></div>
           <div class="map-fields"><label>Tiempo (s / mm:ss)<input id="mapTime" type="text" inputmode="decimal" placeholder="00:00"></label><button id="mapUseCursor" class="button compact secondary">Usar cursor</button><label class="map-wide">Título declarado<input id="mapTitle" type="text" maxlength="180" placeholder="Título"></label><label class="map-wide">Artista (opcional)<input id="mapArtist" type="text" maxlength="120" placeholder="Artista"></label><label>BPM de pista<input id="mapBpm" type="number" min="60" max="210" step=".01" placeholder="Opcional"></label><label>Clave Camelot<input id="mapKey" type="text" maxlength="3" placeholder="8A"></label></div>
           <div class="map-file-actions"><button id="mapAdd" class="button primary">Añadir entrada ＋</button><button id="mapCancelEdit" class="button secondary" hidden>Cancelar edición</button><button id="mapDemo" class="button secondary" hidden>Mapa ficticio</button></div>

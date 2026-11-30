@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,retakeCompare,retakeText}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,retakeCompare,retakeText,STRUCTURE_REVISION,structuralChanges,pulsePhase,validateStructure,decodePcm16kWav}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -109,6 +109,14 @@ test("CLI streams real FFmpeg-decoded synthetic WAV without overwriting",async(t
     assert.deepEqual(tr.settings,{minBpm:118,maxBpm:138});assert.deepEqual(tr.coachContext,{genre:"tech-house",slot:"warmup",goal:"bass"});
     const minute=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"--profile","tech-house","--goal","bass","--minute-report"],{encoding:"utf8"});
     assert.equal(minute.status,0,minute.stderr);assert.match(minute.stdout,/MINUTO 1/);assert.match(minute.stdout,/Relevo de bassline/);assert.ok(!minute.stdout.includes(file));
+    const loud=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"--profile","tech-house","--loudness"],{encoding:"utf8"});
+    assert.equal(loud.status,0,loud.stderr);
+    const original=JSON.parse(loud.stdout).originalLoudness;
+    assert.equal(original.revision,"ffmpeg-ebur128-v1");assert.ok(Number.isFinite(original.truePeakDbtp));assert.ok(Number.isFinite(original.integratedLufs));
+    const loudness=require("../session-coach-cli.js");
+    assert.throws(()=>loudness.parseLoudness("malformed"));
+    assert.throws(()=>SessionCoachTestLoudnessInvalid());
+    function SessionCoachTestLoudnessInvalid(){return require("../session-coach-core.js").validateLoudness({revision:"ffmpeg-ebur128-v1",integratedLufs:"not number",rangeLu:0,truePeakDbtp:0});}
     const bad=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),path.join(dir,"missing.wav")],{encoding:"utf8"});
     assert.notEqual(bad.status,0);assert.equal(bad.stdout,"");
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -302,4 +310,37 @@ test("retake withholds differences for incompatible or partial reports and missi
   const sparse={...base,timeline:base.timeline.map((w,i)=>({...w,bpm:i===0?null:w.bpm}))};
   assert.equal(retakeCompare(sparse,base,0,0).rows[2].delta,null);
   assert.throws(()=>retakeCompare(base,base,2,0));
+});
+
+test("fine changes find a gain step at a 2-second boundary without calling it a transition",()=>{
+  const r=synthetic(40,t=>({gain:t<20?.6:.15,bpm:142,frequency:65}));
+  assert.equal(r.structure.revision,STRUCTURE_REVISION);
+  const x=r.structure.changes.find(x=>Math.abs(x.second-20)<=2);
+  assert.ok(x,JSON.stringify(r.structure));
+  assert.equal(x.endSec-x.startSec,8);
+  assert.ok(x.rmsAfter-x.rmsBefore<-9);
+  assert.deepEqual(validateStructure(r.structure,r.durationSec),r.structure);
+  assert.match(minuteReport(r,{genre:"techno"}),/CAMBIO FINO CANDIDATO/);
+  assert.throws(()=>validateStructure({...r.structure,changes:[{...x,second:21}]},40));
+});
+test("steady or silent signal abstains from fine changes; pulse phase is not a downbeat",()=>{
+  const r=synthetic(40,()=>({gain:.65,bpm:150,frequency:65}));
+  assert.equal(r.structure.changes.length,0);
+  assert.ok(r.structure.phases.length>=1);
+  assert.ok(r.structure.phases.every(x=>x.offsetSec>=0&&x.offsetSec<60/x.bpm+.0001));
+  assert.ok(r.structure.phases.every(x=>x.concentration>=.58));
+  const steady=new Analyzer({minBpm:130,maxBpm:160}),l=new Float32Array(RATE*40);
+  for(let i=0;i<l.length;i++)l[i]=.3*Math.sin(2*Math.PI*62*i/RATE);
+  steady.push(l);const st=steady.finish();
+  assert.equal(st.structure.phases.length,0);assert.equal(st.structure.changes.length,0);
+  const a=new Analyzer();a.push(new Float32Array(RATE*20));assert.deepEqual(a.finish().structure,{revision:STRUCTURE_REVISION,changes:[],phases:[]});
+  assert.equal(pulsePhase(Array(1500).fill(1),142,.9,0,14.999),null);
+});
+test("PCM WAV fallback accepts exact 16 kHz 16-bit RIFF, rejects other formats",()=>{
+  const size=RATE*10*2,b=Buffer.alloc(44+size);
+  b.write("RIFF",0);b.writeUInt32LE(b.length-8,4);b.write("WAVEfmt ",8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(RATE,24);b.writeUInt32LE(RATE*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write("data",36);b.writeUInt32LE(size,40);b.writeInt16LE(-16384,44);b.writeInt16LE(16384,46);
+  const ab=()=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),d=decodePcm16kWav(ab());
+  assert.equal(d.duration,10);assert.equal(d.getChannelData(0)[0],-.5);assert.equal(d.getChannelData(0)[1],.5);
+  b.writeUInt32LE(44100,24);assert.equal(decodePcm16kWav(ab()),null);
+  b.writeUInt32LE(RATE,24);b.writeUInt32LE(size+2,40);assert.equal(decodePcm16kWav(ab()),null);
 });

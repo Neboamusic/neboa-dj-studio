@@ -100,7 +100,7 @@
     if (!grid.length) throw new Error("El CSV está vacío");
     const headers=grid[0].map(x=>x.trim().toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[_\s]+/g,""));
     const alias={
-      title:["title","titulo","track","name","song","cancion"],
+      title:["title","tracktitle","titulo","titulodelapista","track","name","song","cancion"],
       artist:["artist","artista","interprete","performer"],
       bpm:["bpm","averagebpm","tempo"], key:["key","tonality","tonalidad","camelot"],
       energy:["energy","energia","intensity","intensidad"],album:["album"],
