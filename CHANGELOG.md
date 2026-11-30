@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.5.0-beta.4 · Browser reliability · 30 noviembre 2026
+
+- Decodificación mediante OfflineAudioContext cuando está disponible; no requiere abrir un dispositivo de salida.
+- Cancelación inmediata de la espera de lectura, decodificación o Worker y límites explícitos; el navegador puede seguir gestionando internamente una decodificación nativa no cancelable. Si se bloquea, la interfaz indica el flujo CLI + JSON con el mismo audio.
+- Prueba reproducible Firefox mediante WebDriver BiDi incorporado, sin geckodriver: demo, A/B, gráficos, revisión, CSV, diseño responsive y WAV + informe generado por FFmpeg verificados. La decodificación nativa quedó bloqueada o lenta en Firefox 152 headless; no se declara resuelta.
+- Chrome: regresión real del WAV, cancelación de un decodificador simulado bloqueado y prueba acelerada del límite de espera.
+
 ## v0.5.0-beta.3 · Practice Lab · 30 noviembre 2026
 
 - Envolvente de picos streaming en el motor común, con hasta 2.400 bins y resolución adaptativa; forma de onda también en grabaciones largas analizadas por CLI. Se elimina el segundo recorrido completo del PCM en el navegador.

@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.3-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.4-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.3) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.4) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
@@ -79,7 +79,7 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 4. **Practice** with the inspector: compare the measured change to what you intended musically, then save an observation or exercise and mark each listening candidate as reviewed. Filter pending/completed reviews.
 5. **Compare** your locally exported JSON reports in similar musical contexts. Export a JSON report to resume review progress, or CSV for analysis windows, findings and practice notes. Reports contain measured envelopes, not the audio itself.
 
-**Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI, now with the same bounded waveform envelope as the browser. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Real DJ-set accuracy and non-Chromium browser validation remain beta work.
+**Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI, now with the same bounded waveform envelope as the browser. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Chrome native WAV analysis is tested; Firefox 152 headless passes the review/playback workflow via CLI report import, but native decoding stalled on the test Mac. Cancel or wait for the timeout, generate a JSON report locally with the CLI, select the same recording and import it. Safari and expert validation with real DJ sets remain open.
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 

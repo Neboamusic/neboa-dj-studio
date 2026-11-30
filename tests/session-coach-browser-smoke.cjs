@@ -146,7 +146,13 @@ const server=http.createServer((req,res)=>{
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
     assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
-    await evaluate("document.getElementById('analyzeSession').click()");
+    await evaluate("window.__originalDecode=OfflineAudioContext.prototype.decodeAudioData;OfflineAudioContext.prototype.decodeAudioData=()=>new Promise(()=>{});document.getElementById('analyzeSession').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('Decodificando')");
+    await evaluate("document.getElementById('cancelAnalysis').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('Análisis cancelado')&&!document.getElementById('analyzeSession').disabled");
+    await evaluate("window.__originalTimer=window.setTimeout;window.setTimeout=(fn,ms,...args)=>window.__originalTimer(fn,ms===30000?200:ms,...args);document.getElementById('analyzeSession').click()");
+    await until("document.getElementById('sessionStatus').textContent.includes('El decodificador del navegador no responde')&&!document.getElementById('analyzeSession').disabled");
+    await evaluate("window.setTimeout=window.__originalTimer;delete window.__originalTimer;OfflineAudioContext.prototype.decodeAudioData=window.__originalDecode;delete window.__originalDecode;document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Análisis finalizado')");
     const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length,worker:performance.getEntriesByName(new URL('session-coach-worker.js',location.href).href).length})");
     assert.ok(Math.abs(audio.duration-21)<.01);assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
@@ -154,6 +160,6 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});
