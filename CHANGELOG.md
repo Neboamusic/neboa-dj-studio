@@ -1,5 +1,12 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.7.0-beta.1 · Minute Coach · 30 noviembre 2026
+
+- Consejos por cada minuto (incluido el tramo parcial), rangos de métricas de las ventanas originales, avisos por categoría, interpretación direccional de RMS/graves/BPM/pulso y cobertura insuficiente.
+- Doce ejercicios manuales por perfil techno/tech house; dos por minuto, rotación por objetivo, con contexto y criterio de escucha. Distinción entre aviso medido, cobertura y propuesta artística.
+- Navegación paginada, salto al minuto del cursor, escucha que se pausa aproximadamente al final, rangos A/B y notas; revisión por minuto guardada en JSON.
+- Informe completo TXT sin campos del mapa privado o notas, disponible en navegador y CLI con `--minute-report`. Capturas reales sintéticas, documentación y pruebas de informes de hasta 24 h. Sin cambiar el motor DSP.
+
 ## v0.6.1-beta.1 · Track Map · 30 noviembre 2026
 
 - Mapa de entradas declaradas por el DJ (tiempo relativo, título, artista, BPM y clave Camelot opcionales); edición, importación TSV y JSON, marcadores de timeline y salto al cursor.

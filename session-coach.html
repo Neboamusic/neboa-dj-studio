@@ -10,8 +10,8 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Session Coach by NEBØA">
   <meta property="og:description" content="Open-source local-first coaching for techno and tech house DJs. Review measured audio, practise phrases, build your groove and compare sessions. No upload or account.">
-  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/v061/track-map-timeline.jpg">
-  <meta property="og:image:alt" content="Session Coach real techno interface showing declared track map and measured synthetic timeline">
+  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/v070/minute-coach-house.jpg">
+  <meta property="og:image:alt" content="Session Coach real minute-by-minute coaching workspace with synthetic demo">
   <meta property="og:url" content="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
@@ -31,9 +31,10 @@
       <a class="nav-current" href="#workspace" aria-label="Session Coach" aria-current="page"><span>◉</span> Session Coach <i>01</i></a>
       <a href="#timelineSection" aria-label="Timeline"><span>⌁</span> Timeline <i>02</i></a>
       <a href="#mentorSection" aria-label="Mentor"><span>◎</span> Mentor <i>03</i></a>
-      <a href="#trackMapSection" aria-label="Mapa de pistas"><span>≋</span> Track Map <i>04</i></a>
-      <a href="#practiceSection" aria-label="Práctica"><span>◎</span> Práctica <i>05</i></a>
-      <a href="#compareSection" aria-label="Comparar"><span>↗</span> Comparar <i>06</i></a>
+      <a href="#minuteSection" aria-label="Minuto a minuto"><span>◷</span> Minute Coach <i>04</i></a>
+      <a href="#trackMapSection" aria-label="Mapa de pistas"><span>≋</span> Track Map <i>05</i></a>
+      <a href="#practiceSection" aria-label="Práctica"><span>◎</span> Práctica <i>06</i></a>
+      <a href="#compareSection" aria-label="Comparar"><span>↗</span> Comparar <i>07</i></a>
     </nav>
     <div class="nav-caption">HERRAMIENTAS</div>
     <nav aria-label="Herramientas de DJ Studio">
@@ -44,9 +45,9 @@
     <div class="nav-bottom"><div class="local-dot"></div><div><b>LOCAL MODE</b><small>Tu música no sale de aquí.</small></div></div>
   </aside>
   <main id="workspace" class="studio-main">
-    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.6.1 B1</div></header>
+    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.7.0 B1</div></header>
     <section class="intro">
-      <div><div class="eyebrow"><span class="eyeline"></span> TECHNO + TECH HOUSE / PERFORMANCE LAB</div><h1>Session <em>Coach.</em></h1><p>Entrena tu identidad sonora. Analiza una sesión de techno o tech house y convierte las mediciones en ejercicios concretos.</p></div>
+      <div><div class="eyebrow"><span class="eyeline"></span> TECHNO + TECH HOUSE / PERFORMANCE LAB</div><h1>Session <em>Coach.</em></h1><p>Entrena tu identidad sonora. Analiza techno y tech house minuto a minuto y convierte las mediciones en ejercicios concretos.</p></div>
       <div class="intro-actions"><label class="button secondary import-button">Importar informe<input id="reportFile" type="file" accept=".json,application/json"></label><button class="button primary" id="exportReport" disabled>Exportar JSON <span>↗</span></button><button class="button secondary" id="exportPracticeCSV" disabled>CSV de práctica <span>↗</span></button></div>
     </section>
     <section id="sourcePanel" class="source-panel" aria-label="Origen de la sesión">
@@ -77,12 +78,12 @@
       <div class="result-heading"><div><div class="eyebrow">02 / SESSION INTELLIGENCE</div><h2 id="reportTitle">Análisis de sesión</h2></div><span id="reportMode" class="mode-tag">MEDICIÓN LOCAL</span></div>
       <div id="coachMetrics" class="coach-metrics metrics-collapsed"></div>
       <button id="moreMetrics" class="button secondary compact metrics-toggle" aria-expanded="false" aria-controls="coachMetrics">Más métricas ＋</button>
-      <nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#mentorSection">◎ Mentor</a><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#trackMapSection">≋ Pistas</a><a href="#compareSection">↗ Comparar</a></nav>
+      <nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#mentorSection">◎ Mentor</a><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#minuteSection">◷ Minutos</a><a href="#trackMapSection">≋ Pistas</a><a href="#compareSection">↗ Comparar</a></nav>
       <section id="mentorSection" class="panel mentor-panel" aria-labelledby="mentorTitle">
         <header class="panel-head"><div><div class="eyebrow">PERSONAL COACH / EXPLAINABLE RULES</div><h2 id="mentorTitle">Tu plan de entrenamiento</h2></div><button id="exportCoachBrief" class="button secondary compact">Descargar brief local ↗</button></header>
         <div class="mentor-controls"><label>Estilo declarado<select id="mentorGenre"><option value="techno">Techno</option><option value="tech-house">Tech house</option><option value="neutral">Sin perfil</option></select></label><label>Momento del set<select id="mentorSlot"><option value="practice">Ensayo</option><option value="warmup">Warm-up</option><option value="peak">Peak time</option><option value="closing">Closing</option></select></label><label>Objetivo<select id="mentorGoal"><option value="flow">Flujo y narrativa</option><option value="bass">Intercambio de graves</option><option value="rhythm">Continuidad rítmica</option><option value="phrasing">Fraseo y entradas</option><option value="levels">Ganancia y nivel</option></select></label></div>
         <p id="mentorContext" class="panel-note"></p><div id="mentorTasks" class="mentor-tasks"></div>
-        <p class="mentor-foot">Consejos basados en reglas y mediciones, no IA generativa ni evaluación artística. El brief contiene contexto y valores medidos, no audio, nombres de archivo ni notas personales; puedes usarlo voluntariamente con un modelo local. Nada se envía.</p>
+        <a class="button secondary compact" href="#minuteSection">Ver todos los minutos →</a><p class="mentor-foot">Consejos basados en reglas y mediciones, no IA generativa ni evaluación artística. El brief contiene contexto y valores medidos, no audio, nombres de archivo ni notas personales; puedes usarlo voluntariamente con un modelo local. Nada se envía.</p>
       </section>
       <div class="analysis-workbench"><section id="timelineSection" class="panel timeline-panel" aria-labelledby="timelineTitle">
         <header class="panel-head"><div><div class="eyebrow">SIGNAL VIEW</div><h2 id="timelineTitle">Timeline de sesión</h2></div><div class="chart-toolbar" role="group" aria-label="Zoom temporal"><button class="button compact secondary" id="zoomOut" aria-label="Alejar">−</button><span id="zoomLabel">1×</span><button class="button compact secondary" id="zoomIn" aria-label="Acercar">＋</button><button class="button compact secondary" id="zoomReset">Todo</button></div></header>
@@ -104,7 +105,7 @@
         </details>
         <div class="signal-tabs" role="group" aria-label="Medidas de la gráfica"><button id="chartEnergy" class="button compact secondary" aria-pressed="true">Energía / graves</button><button id="chartTempo" class="button compact secondary" aria-pressed="false">Tempo / pulso</button><button id="chartLevels" class="button compact secondary" aria-pressed="false">Nivel / picos</button></div>
         <div class="chart-wrap"><canvas id="energyChart" width="1000" height="210" role="img" aria-label="Evolución RMS y proporción de graves; tabla de datos disponible."></canvas></div>
-        <div id="mapCursorContext" class="map-cursor" hidden></div><div id="cursorReadout" class="cursor-readout" aria-label="Medidas de la ventana actual"></div><div class="chart-legend"><span><i class="legend-rms"></i> <span id="legendPrimary">Energía RMS</span></span><span><i class="legend-low"></i> <span id="legendSecondary">Graves</span></span><span><i class="legend-review"></i> Revisar</span><span id="mapLegend" hidden><i class="legend-map"></i> Entradas declaradas</span><span class="legend-note">Ventanas de 20 s · clic para navegar</span></div>
+        <div id="mapCursorContext" class="map-cursor" hidden></div><div class="minute-cursor-link"><button id="minuteAtCursor" class="button secondary compact">Consejos del minuto actual →</button></div><div id="cursorReadout" class="cursor-readout" aria-label="Medidas de la ventana actual"></div><div class="chart-legend"><span><i class="legend-rms"></i> <span id="legendPrimary">Energía RMS</span></span><span><i class="legend-low"></i> <span id="legendSecondary">Graves</span></span><span><i class="legend-review"></i> Revisar</span><span id="mapLegend" hidden><i class="legend-map"></i> Entradas declaradas</span><span class="legend-note">Ventanas de 20 s · clic para navegar</span></div>
         <audio id="sessionAudio" aria-label="Reproductor de la sesión" preload="metadata" hidden></audio>
         <div class="keyboard-hint">ESPACIO / Play-Pause <span>·</span> ← → / ± 5 s</div><details class="data-details"><summary>Datos técnicos por ventana</summary><div class="coach-scroll"><table><thead><tr><th>Tiempo</th><th>RMS</th><th>Graves</th><th>BPM</th><th>Pulso</th><th>Pico muestra</th><th>Cerca escala máx.</th></tr></thead><tbody id="windowRows"></tbody></table></div></details>
       </section>
@@ -112,6 +113,19 @@
         <div class="panel review-panel"><header class="panel-head"><div><div class="eyebrow">03 / REVIEW QUEUE</div><h2>Momentos a revisar <span id="findingCount" class="count-tag">0</span></h2></div><div class="review-filters"><label class="filter-label"><span class="sr-only">Filtrar avisos</span><select id="findingFilter"><option value="all">Todos</option><option value="energy">Energía</option><option value="bass">Graves</option><option value="tempo">Tempo</option><option value="pulse">Pulso</option><option value="level">Nivel</option></select></label><label class="filter-label"><span class="sr-only">Estado de revisión</span><select id="reviewFilter"><option value="all">Todos los estados</option><option value="pending">Por revisar</option><option value="reviewed">Revisados</option></select></label></div></header><div class="review-progress"><progress id="reviewProgress" max="1" value="0" aria-label="Progreso de revisión"></progress><span id="reviewProgressText">0 / 0 revisados</span></div><p class="panel-note">Hipótesis de escucha, no errores confirmados. Selecciona un intervalo para examinarlo.</p><div id="coachFindings" class="coach-findings"></div><div class="review-pagination" id="reviewPagination" hidden><button id="prevFindingPage" class="button compact secondary" aria-label="Página anterior">←</button><span id="findingPageLabel"></span><button id="nextFindingPage" class="button compact secondary" aria-label="Página siguiente">→</button></div></div>
         <aside class="panel inspector-panel"><header class="panel-head"><div><div class="eyebrow">INSPECTOR / FOCUS</div><h2 id="inspectorTitle">Escucha dirigida</h2></div></header><div id="findingInspector" class="inspector-content"><p>Selecciona un momento de revisión para ver su contexto.</p></div><div class="inspector-actions"><button id="listenFinding" class="button primary full" disabled>Escuchar intervalo ▷</button><button id="markFinding" class="button secondary full" disabled>Marcar para practicar ＋</button><button id="reviewFinding" class="button secondary full" aria-pressed="false" disabled>Marcar como revisado ✓</button></div><div class="inspector-divider"></div><div class="eyebrow">NEXT SESSION / PLAN</div><h3>Tu próxima práctica</h3><ol id="coachExercises" class="exercise-list"></ol></aside>
       </section></div>
+      <section class="panel minute-panel" id="minuteSection" aria-labelledby="minuteTitle">
+        <header class="panel-head"><div><div class="eyebrow">MINUTE COACH / DELIBERATE PRACTICE</div><h2 id="minuteTitle">Tu sesión, minuto a minuto</h2></div><button id="minuteExport" class="button secondary compact">Informe por minutos ↗</button></header>
+        <p class="panel-note">Revisa todos los minutos, incluso los que no tienen avisos. Agrupamos las mediciones de 20 s sin inventar datos más precisos. Cada consejo distingue un aviso medido, una limitación de cobertura o una práctica manual.</p>
+        <div class="minute-summary"><div><strong id="minuteCount">0</strong><small>MINUTOS / TRAMOS</small></div><div><strong id="minuteCandidateCount">0</strong><small>CON AVISOS</small></div><div><strong id="minuteDoneCount">0</strong><small>REVISADOS</small></div><div><progress id="minuteProgress" max="1" value="0" aria-label="Progreso de minutos"></progress><small id="minuteContextLabel">Perfil seleccionado</small></div></div>
+        <div class="minute-layout">
+          <div class="minute-nav"><label for="minuteFilter">Mostrar</label><select id="minuteFilter"><option value="all">Todos los minutos</option><option value="candidates">Con avisos</option><option value="pending">Por revisar</option><option value="done">Revisados</option></select>
+            <div class="minute-jump"><label for="minuteJump">Minuto nº</label><input id="minuteJump" type="number" min="1" value="1" step="1"><button id="minuteGo" class="button secondary compact">Ir</button></div>
+            <div id="minuteList" class="minute-list" aria-label="Seleccionar minuto"></div>
+            <div class="review-pagination" id="minutePagination" hidden><button id="minutePrev" class="button compact secondary" aria-label="Página anterior de minutos">←</button><span id="minutePageLabel"></span><button id="minuteNext" class="button compact secondary" aria-label="Página siguiente de minutos">→</button></div>
+          </div>
+          <div class="minute-detail" id="minuteDetail" aria-label="Consejos del minuto"></div>
+        </div>
+      </section>
       <section class="panel track-map-panel" id="trackMapSection" aria-labelledby="trackMapTitle">
         <header class="panel-head"><div><div class="eyebrow">TRACK MAP / DECLARED CONTEXT</div><h2 id="trackMapTitle">Mapa de pistas y mezclas</h2></div><span id="mapCount" class="count-tag">0 entradas</span></header>
         <p class="panel-note">Marca los instantes de entrada que has comprobado de oído o anotado durante el set. No identificamos las pistas ni sus límites reales. El mapa es independiente del audio y de los informes de análisis.</p>

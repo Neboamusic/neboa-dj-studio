@@ -8,6 +8,7 @@
   let cursor=0,zoom=1,viewStart=0,selected=null,loop=false,demo=false,activeReportMode="MEDICIÓN LOCAL",chartFrame=0,loopIn=null,loopOut=null,reviewed=new Set(),chartMode="energy",findingPage=0;
   let context=SessionCoach.coachContext({genre:"techno"});
   let trackMap=[],mapSelected=-1,mapEditing=-1;
+  let minutes=[],minuteSelected=0,minutePage=0,minuteDone=new Set(),previewEnd=null;
   const types={level:"NIVEL",energy:"ENERGÍA",bass:"GRAVES",tempo:"TEMPO",pulse:"PULSO"};
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
   const duration=()=>report?.durationSec||0;
@@ -15,7 +16,7 @@
   const validRange=()=>loopIn!==null&&loopOut!==null&&loopOut-loopIn>=1;
   function setRange(a,b){
     if(a!==null)a=clamp(a,0,duration());if(b!==null)b=clamp(b,0,duration());
-    loop=false;loopIn=a;loopOut=b;
+    previewEnd=null;loop=false;loopIn=a;loopOut=b;
     $("rangeLabel").textContent=validRange()?time(a)+" – "+time(b)+" · "+(b-a).toFixed(1)+" s":a===null&&b===null?"Sin intervalo":a===null?"A pendiente · B "+time(b):b===null?"A "+time(a)+" · B pendiente":"B debe estar al menos 1 s después de A";
     $("rangeHint").textContent=validRange()?playable()?"Activa Loop para repetir el rango A/B. Ajuste aproximado del reproductor.":"Rango definido. Vincula el audio original para reproducirlo.":"Elige un aviso o sitúa el cursor y fija A y B para ensayar cualquier tramo.";
     updateTransport();scheduleDraw();
@@ -23,6 +24,7 @@
   const timeRange=()=>[viewStart,viewStart+duration()/zoom];
   const seek=(seconds,{fromMedia=false}={})=>{
     if(!report)return;
+    if(!fromMedia)previewEnd=null;
     cursor=clamp(Number(seconds)||0,0,duration());
     if(!fromMedia&&loop&&validRange()&&(cursor<loopIn||cursor>=loopOut)){loop=false;updateTransport();}
     if(!fromMedia&&playable())media.currentTime=clamp(cursor,0,media.duration);
@@ -47,6 +49,7 @@
     $("playPause").disabled=!playable();$("playPause").textContent=media.paused?"▶":"Ⅱ";
     $("playPause").setAttribute("aria-label",media.paused?"Reproducir":"Pausar");
     $("rangeHint").textContent=validRange()?playable()?"Activa Loop para repetir el rango A/B. Ajuste aproximado del reproductor.":"Rango definido. Vincula el audio original para reproducirlo.": "Elige un aviso o sitúa el cursor y fija A y B para ensayar cualquier tramo.";
+    const minuteListen=$("minuteDetail").querySelector(".minute-listen");if(minuteListen)minuteListen.disabled=busy||!playable();
     $("listenFinding").disabled=!playable()||!selected;$("loopRegion").disabled=!playable()||!validRange();$("loopRegion").setAttribute("aria-pressed",String(loop));
   }
   function setZoom(z){if(!report)return;zoom=clamp(z,1,16);viewStart=clamp(cursor-duration()/zoom/2,0,duration()-duration()/zoom);$("zoomLabel").textContent=zoom+"×";scheduleDraw();}
@@ -70,9 +73,9 @@
   const time=s=>{const n=Math.max(0,Math.floor(s)),m=Math.floor(n/60),ss=String(n%60).padStart(2,"0");return m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+ss:m+":"+ss;};
   const display=(v,suffix="")=>v===null||v===undefined?"—":String(v)+suffix;
   const msg=s=>{status.textContent=s;};
-  function enable(){ $("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief","mapFile","mapAdd","mapDemo","mapUseCursor","mapCancelEdit"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("mapExport").disabled=busy||!report||!trackMap.length;$("markCurrent").disabled=!report;updateTransport(); }
+  function enable(){ $("sourceEdit").disabled=busy;$("sourceGenre").disabled=busy;for(const id of ["mentorGenre","mentorSlot","mentorGoal","exportCoachBrief","mapFile","mapAdd","mapDemo","mapUseCursor","mapCancelEdit","minuteExport","minuteGo","minuteFilter"])$(id).disabled=busy;$("sessionFile").disabled=busy;$("analyzeSession").disabled=busy||!file;$("cancelAnalysis").disabled=!busy;$("cancelAnalysis").hidden=!busy;$("demoSession").disabled=busy;$("reportFile").disabled=busy;$("exportReport").disabled=busy||!report;$("exportPracticeCSV").disabled=busy||!report;$("mapExport").disabled=busy||!report||!trackMap.length;$("markCurrent").disabled=!report;updateTransport(); }
   function cancel(){if(!busy)return;job++;$("cancelAnalysis").disabled=true;msg("Cancelando el análisis…");if(abortPending)abortPending();}
-  function start(){if(busy)return null;media.pause();sourceExpanded(true);busy=true;const id=++job;progress.hidden=false;progress.value=0;enable();return id;}
+  function start(){if(busy)return null;previewEnd=null;media.pause();sourceExpanded(true);busy=true;const id=++job;progress.hidden=false;progress.value=0;enable();return id;}
   const alive=id=>{if(id!==job)throw Error("cancelled");};
   function guard(id,promise,ms,message){
     alive(id);
@@ -100,9 +103,9 @@
   });}
   function choose(f){
     if(busy)cancel();
-    if(url)URL.revokeObjectURL(url);
+    previewEnd=null;if(url)URL.revokeObjectURL(url);
     media.pause();media.removeAttribute("src");media.load();media.hidden=true;url=null;file=f||null;
-    report=null;trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
+    report=null;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set();trackMap=[];mapSelected=-1;mapEditing=-1;marks=[];previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set();demo=false;$("coachResults").hidden=true;$("coachEmpty").hidden=false;
     $("workspace").classList.remove("has-report");sourceExpanded(true);
     $("fileName").textContent=file?file.name:"Arrastra un audio o selecciónalo desde tu equipo.";
     if(file){url=URL.createObjectURL(file);media.src=url;msg("Archivo local seleccionado: "+file.name);}
@@ -119,13 +122,13 @@
     if(busy)return;
     syncContext({...context,genre:$("sourceGenre").value});
     const g=SessionCoach.GENRES[context.genre];$("minBpm").value=g.minBpm;$("maxBpm").value=g.maxBpm;
-    if(report){report.coachContext={...context};renderMentor();if(selected)renderInspector(selected);renderMap();}
+    if(report){report.coachContext={...context};renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();}
   });
   for(const id of ["mentorGenre","mentorSlot","mentorGoal"])$(id).addEventListener("change",()=>{
     if(!report||busy)return;
     syncContext({genre:$("mentorGenre").value,slot:$("mentorSlot").value,goal:$("mentorGoal").value});
     report.coachContext={...context};$("phraseBars").value=String(SessionCoach.GENRES[context.genre].bars);
-    renderMentor();if(selected)renderInspector(selected);renderMap();
+    renderMentor();if(selected)renderInspector(selected);renderMap();renderMinutes();
   });
   $("sourceEdit").addEventListener("click",()=>sourceExpanded($("sourceExpanded").hidden));
   $("moreMetrics").addEventListener("click",()=>{
@@ -141,13 +144,14 @@
   });
   media.addEventListener("loadedmetadata",enable);
   media.volume=.8;
-  media.addEventListener("play",updateTransport);media.addEventListener("pause",updateTransport);media.addEventListener("ended",()=>{if(loop&&validRange()){media.currentTime=loopIn;playSafe();}updateTransport();});
+  media.addEventListener("play",updateTransport);media.addEventListener("pause",updateTransport);media.addEventListener("ended",()=>{previewEnd=null;if(loop&&validRange()){media.currentTime=loopIn;playSafe();}updateTransport();});
   media.addEventListener("timeupdate",()=>{
     if(!report)return;
+    if(previewEnd!==null&&media.currentTime>=previewEnd){previewEnd=null;media.pause();seek(media.currentTime,{fromMedia:true});return;}
     if(loop&&validRange()&&media.currentTime>=loopOut){media.currentTime=loopIn;return;}
     seek(media.currentTime,{fromMedia:true});
   });
-  function togglePlayback(){if(!playable())return;if(media.paused)playSafe();else media.pause();}
+  function togglePlayback(){if(!playable())return;if(media.paused)playSafe();else{previewEnd=null;media.pause();}}
   $("playPause").addEventListener("click",togglePlayback);
   document.addEventListener("keydown",e=>{
     if(!report||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.defaultPrevented||e.target?.closest?.("button,input,textarea,select,a,summary,[contenteditable]"))return;
@@ -186,7 +190,7 @@
     if(!selected||!report)return;
     const i=report.findings.indexOf(selected);
     if(i<0)return;if(reviewed.has(i))reviewed.delete(i);else reviewed.add(i);
-    renderFindings();updateReview();renderMentor();
+    renderFindings();updateReview();renderMentor();renderMinutes();
   });
   $("listenFinding").addEventListener("click",()=>{if(!selected||!playable())return;seek(selected.startSec);playSafe();});
   $("markFinding").addEventListener("click",()=>{if(!selected)return;$("markSecond").value=selected.startSec;$("markNote").value=SessionCoach.findingAdvice(selected,context).exercise.slice(0,400);$("markNote").focus();});
@@ -283,6 +287,7 @@
     if(r.analysisMode!==undefined&&!["browser","ffmpeg"].includes(r.analysisMode))throw Error("Motor de análisis no válido.");
     if(r.waveformBinSec!==undefined&&(!r.waveform||!number(r.waveformBinSec,.1,86400)||Math.abs(r.waveform.length-Math.ceil((r.durationSec-1e-6)/r.waveformBinSec))>0))throw Error("Resolución de forma de onda no válida.");
     if(r.reviewed!==undefined&&(!Array.isArray(r.reviewed)||r.reviewed.length>r.findings.length||new Set(r.reviewed).size!==r.reviewed.length||r.reviewed.some(i=>!Number.isInteger(i)||i<0||i>=r.findings.length)))throw Error("Revisiones no válidas.");
+    if(r.minuteReviewed!==undefined&&(!Array.isArray(r.minuteReviewed)||r.minuteReviewed.length>Math.ceil(r.durationSec/60)||new Set(r.minuteReviewed).size!==r.minuteReviewed.length||r.minuteReviewed.some(i=>!Number.isInteger(i)||i<0||i>=Math.ceil(r.durationSec/60))))throw Error("Minutos revisados no válidos.");
     const coachContext=SessionCoach.coachContext(r.coachContext===undefined?{}:r.coachContext);
     if(r.coachRevision!==undefined&&r.coachRevision!==SessionCoach.COACH_REVISION)throw Error("Revisión del mentor no compatible.");
     // Retain only the documented schema, not arbitrary fields supplied in imported JSON.
@@ -292,7 +297,7 @@
       summary:pick(s,["rmsDbfs","samplePeakDbfs","nearFullScalePct","stereoBalanceDb","energySpreadDb","bpm","pulseRegularity","tempoCoveragePct"]),
       timeline:r.timeline.map(w=>pick(w,["startSec","endSec","rmsDbfs","samplePeakDbfs","nearFullScalePct","lowBandRatio","bpm","regularity"])),
       findings:r.findings.map(f=>pick(f,["startSec","endSec","kind","detail","exercise"])),
-      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),coachContext,...(r.coachRevision?{coachRevision:r.coachRevision}:{}),reviewed:(r.reviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
+      exercises:r.exercises.slice(),limitations:r.limitations.slice(),...(r.waveform?{waveform:r.waveform.slice()}:{}),...(r.waveformBinSec?{waveformBinSec:r.waveformBinSec}:{}),...(r.analysisMode?{analysisMode:r.analysisMode}:{}),...(r.analysisRevision?{analysisRevision:r.analysisRevision}:{}),coachContext,...(r.coachRevision?{coachRevision:r.coachRevision}:{}),reviewed:(r.reviewed||[]).slice(),minuteReviewed:(r.minuteReviewed||[]).slice(),...(r.sourceMode?{sourceMode:r.sourceMode}:{}),marks:(r.marks||[]).map(m=>pick(m,["second","note"]))};
   }
   async function readReport(f){if(!f||f.size>16*1024*1024)throw Error("JSON ausente o demasiado grande.");return validate(JSON.parse(await f.text()));}
   $("reportFile").addEventListener("change",async()=>{try{const r=await readReport($("reportFile").files[0]);if(trackMap.length&&!window.confirm("Importar un informe vacía el mapa actual. ¿Continuar? Guarda el mapa privado si lo necesitas."))return;media.pause();let linked=false;if(file&&r.sourceMode!=="synthetic"){try{const d=await meta();linked=Math.abs(d-r.durationSec)<=2;}catch(e){}}if(!linked){choose(null);$("sessionFile").value="";}activeReportMode=r.sourceMode==="synthetic"?"DEMO IMPORTADA":"INFORME IMPORTADO";demo=r.sourceMode==="synthetic";render(r,r.marks||[]);msg(linked?"Informe importado con audio de duración compatible. Comprueba que sea exactamente la misma grabación.":"Informe importado sin audio. Para escuchar, selecciona primero la grabación y vuelve a importar su JSON.");}catch(e){msg(e.message);}finally{$("reportFile").value="";}});
@@ -391,6 +396,103 @@
   function downloadLocal(data,name,mime){
     const u=URL.createObjectURL(new Blob([data],{type:mime})),a=el("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
   }
+
+  function minuteRange(m){return SessionCoach.minuteTime(m.startSec)+"–"+SessionCoach.minuteTime(m.endSec);}
+  const minuteLabel=(m)=>"Minuto "+(m.index+1);
+  function minuteFiltered(){
+    const filter=$("minuteFilter").value;
+    return minutes.filter(m=>filter==="all"||(filter==="candidates"&&m.findings.length)||(filter==="pending"&&!minuteDone.has(m.index))||(filter==="done"&&minuteDone.has(m.index)));
+  }
+  function renderMinuteList(){
+    const list=minuteFiltered(),size=15,pages=Math.max(1,Math.ceil(list.length/size));
+    minutePage=clamp(minutePage,0,pages-1);
+    const box=$("minuteList");box.replaceChildren();
+    for(const m of list.slice(minutePage*size,(minutePage+1)*size)){
+      const row=el("button",undefined,"minute-row"+(m.findings.length?" has-candidate":""));row.type="button";row.dataset.minute=String(m.index);row.setAttribute("aria-pressed",String(m.index===minuteSelected));
+      row.append(el("strong",String(m.index+1).padStart(2,"0")),el("span",minuteRange(m)+(m.partial?" · parcial":"")),el("small",minuteDone.has(m.index)?"✓":m.findings.length?m.findings.length+" avisos":"Escucha"));
+      row.addEventListener("click",()=>selectMinute(m.index));box.append(row);
+    }
+    if(!list.length)box.append(el("p","No hay minutos con este filtro.","compare-empty"));
+    $("minutePagination").hidden=pages===1;$("minutePageLabel").textContent=(minutePage+1)+" / "+pages;$("minutePrev").disabled=minutePage===0;$("minuteNext").disabled=minutePage>=pages-1;
+    $("minuteCount").textContent=minutes.length;$("minuteCandidateCount").textContent=minutes.filter(m=>m.findings.length).length;$("minuteDoneCount").textContent=minuteDone.size;
+    $("minuteProgress").max=Math.max(1,minutes.length);$("minuteProgress").value=minuteDone.size;
+    $("minuteContextLabel").textContent=SessionCoach.GENRES[context.genre].label+" · "+SessionCoach.SLOTS[context.slot];
+  }
+  function selectMinute(index,{navigate=true}={}){
+    const m=minutes[index];if(!m||busy)return;
+    minuteSelected=index;$("minuteJump").value=index+1;
+    if(navigate){if(previewEnd!==null)media.pause();seek(m.startSec);}
+    for(const row of $("minuteList").querySelectorAll(".minute-row"))row.setAttribute("aria-pressed",String(Number(row.dataset.minute)===index));
+    renderMinuteDetail();
+  }
+  function minuteAction(text,handler,cls="button secondary compact"){
+    const b=el("button",text,cls);b.type="button";b.addEventListener("click",()=>{if(report&&!busy)handler();});return b;
+  }
+  function prepareMinuteRange(a,b){
+    media.pause();setRange(a,b);seek(a);$("timelineTitle").scrollIntoView({block:"start"});
+  }
+  function renderMinuteDetail(){
+    const box=$("minuteDetail"),m=minutes[minuteSelected];box.replaceChildren();if(!report||!m)return;
+    const h=el("div",undefined,"eyebrow");
+    h.textContent=minuteDone.has(m.index)?"REVISADO · "+minuteLabel(m).toUpperCase():"PRACTICE / "+minuteLabel(m).toUpperCase();
+    box.append(h,el("h3",minuteRange(m)+(m.partial?" · tramo parcial":"")));
+    const info=m.findings.length?m.findings.length+" avisos del método; "+m.pending+" pendientes. Un aviso puede abarcar dos minutos.":"Sin avisos del método en este minuto. No implica una mezcla perfecta.";
+    box.append(el("p",info+" "+m.tempoWindows+"/"+m.windows.length+" ventanas con estimación BPM. "+(m.partial?"Último minuto incompleto. ":"")+(m.activeWindows?"":"No hay ventanas activas de al menos 10 s; escucha antes de interpretar.")+(report.sourceMode==="synthetic"?" Demo sintética.":"")+(activeReportMode.includes("IMPORT")?" Informe importado; no verificado contra audio.":"")));
+    const metrics=el("div",undefined,"minute-metrics"),pairs=[["RMS / RANGO",m.metrics.rms," dBFS"],["GRAVES / RANGO",m.metrics.bass,"%"],["BPM / RANGO",m.metrics.bpm," BPM"],["PULSO / RANGO",m.metrics.pulse,""],["PICO / RANGO",m.metrics.peak," dBFS"],["CERCA ESCALA / RANGO",m.metrics.near,"%"]];
+    for(const [name,v,u] of pairs){const a=el("div");a.append(el("small",name),el("b",SessionCoach.rangeLabel(v,u)));metrics.append(a);}box.append(metrics);
+    const declared=SessionCoach.mapCandidates(trackMap,m.startSec,m.endSec);
+    if(declared.length)box.append(el("p","Entradas declaradas (no identificación de audio): "+declared.slice(0,5).map(e=>time(e.second)+" · "+mapLabel(e)).join(" / ")+(declared.length>5?" …":""),"map-context-note"));
+    const actions=el("div",undefined,"minute-actions"),listen=minuteAction("Escuchar minuto ▷",()=>{
+      if(!playable())return;media.pause();setRange(m.startSec,m.endSec);seek(m.startSec);previewEnd=m.endSec;playSafe();$("timelineTitle").scrollIntoView({block:"start"});
+    },"button primary compact minute-listen");
+    listen.disabled=!playable()||busy;
+    const ab=minuteAction("Preparar A/B",()=>prepareMinuteRange(m.startSec,m.endSec));ab.disabled=m.endSec-m.startSec<1;
+    const toggle=minuteAction(minuteDone.has(m.index)?"Revisado ✓ · Desmarcar":"Marcar minuto revisado ✓",()=>{
+      if(minuteDone.has(m.index))minuteDone.delete(m.index);else minuteDone.add(m.index);
+      renderMinuteList();renderMinuteDetail();
+    });toggle.setAttribute("aria-pressed",String(minuteDone.has(m.index)));
+    actions.append(listen,ab,toggle);box.append(actions);
+    const details=el("details"),sum=el("summary","Ver ventanas originales y evidencia");
+    details.append(sum);for(const w of m.windows)details.append(el("p",SessionCoach.windowEvidence(w)));box.append(details);
+    for(const a of m.advice){
+      const card=el("article",undefined,"minute-tip "+a.type),tag=a.type==="measured"?"AVISO DEL INFORME · "+(a.reviewedCount===a.count?"REVISADO":a.count+" candidato(s)"):a.type==="coverage"?"COBERTURA · NO ES UN ERROR":"ESCUCHA MANUAL · NO DETECTADA";
+      card.append(el("div",tag+" · "+time(a.startSec)+"–"+time(a.endSec),"eyebrow"),el("h4",a.title));
+      for(const line of a.evidence)card.append(el("p",line,"minute-evidence"));
+      if(a.observation)card.append(el("p",a.observation));
+      card.append(el("p",a.exercise),el("p",a.context));const check=el("p",undefined,"minute-check");check.append(el("b","Cómo comprobarlo: "),document.createTextNode(a.check));card.append(check);
+      const buttons=el("div",undefined,"minute-actions"),range=minuteAction("Ir al intervalo →",()=>prepareMinuteRange(a.startSec,a.endSec));range.disabled=a.endSec-a.startSec<1;buttons.append(range);
+      buttons.append(minuteAction("Preparar nota ＋",()=>{$("markSecond").value=Math.round(a.startSec*10)/10;$("markNote").value=(a.title+": "+a.exercise).slice(0,400);$("markNote").focus();}));
+      card.append(buttons);box.append(card);
+    }
+    box.append(el("p","No es una evaluación artística ni detección automática de fraseo, efectos, pistas o fase entre decks. Los rangos corresponden a ventanas originales (20 s o cola final), no a una medición nueva de 60 s."));
+  }
+  function renderMinutes(){
+    if(!report)return;
+    minutes=SessionCoach.minuteReviews(report,context,[...reviewed]);
+    minuteSelected=clamp(minuteSelected,0,minutes.length-1);$("minuteJump").max=minutes.length;$("minuteJump").value=minuteSelected+1;
+    renderMinuteList();renderMinuteDetail();
+  }
+  function goToMinute(index){
+    if(!Number.isInteger(index)||!minutes[index])return;
+    $("minuteFilter").value="all";minutePage=Math.floor(index/15);renderMinuteList();selectMinute(index);
+  }
+  $("minuteFilter").addEventListener("change",()=>{
+    minutePage=0;const filtered=minuteFiltered();
+    if(filtered.length&&!filtered.some(m=>m.index===minuteSelected))minuteSelected=filtered[0].index;
+    else if(filtered.length)minutePage=Math.floor(filtered.findIndex(m=>m.index===minuteSelected)/15);
+    $("minuteJump").value=minuteSelected+1;renderMinuteList();renderMinuteDetail();
+  });
+  $("minutePrev").addEventListener("click",()=>{minutePage--;renderMinuteList();});
+  $("minuteNext").addEventListener("click",()=>{minutePage++;renderMinuteList();});
+  $("minuteGo").addEventListener("click",()=>{const v=Number($("minuteJump").value);if(Number.isInteger(v)&&v>=1&&v<=minutes.length)goToMinute(v-1);else $("minuteJump").reportValidity();});
+  $("minuteAtCursor").addEventListener("click",()=>{
+    if(!report||busy)return;
+    const i=clamp(Math.floor(cursor/60),0,minutes.length-1);
+    $("minuteFilter").value="all";minutePage=Math.floor(i/15);renderMinuteList();selectMinute(i,{navigate:false});$("minuteTitle").scrollIntoView({block:"start"});
+  });
+  $("minuteExport").addEventListener("click",()=>{
+    if(!report||busy)return;downloadLocal(SessionCoach.minuteReport(report,context,[...reviewed],[...minuteDone]),"neboa-minute-coach.txt","text/plain;charset=utf-8");
+  });
   function renderMapInspector(){
     const box=$("mapInspector");box.replaceChildren(el("div","TRANSITION / CONTEXT","eyebrow"));
     if(mapSelected<0||!trackMap[mapSelected]){
@@ -442,7 +544,7 @@
     renderMapInspector();updateMapCursor();scheduleDraw();
   }
   function mapChanged(message){
-    renderMap();renderMentor();if(selected)renderInspector(selected);mapMsg(message);
+    renderMap();renderMentor();if(selected)renderInspector(selected);renderMinuteDetail();mapMsg(message);
   }
   $("mapUseCursor").addEventListener("click",()=>{$("mapTime").value=String(Math.round(cursor*100)/100);});
   $("mapCancelEdit").addEventListener("click",resetMapForm);
@@ -487,7 +589,7 @@
   });
   function render(r,notes,{preserveMap=false}={}){
     const retained=preserveMap?trackMap.filter(e=>e.second<r.durationSec):[];
-    report=r;trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
+    report=r;minutes=[];minuteSelected=0;minutePage=0;minuteDone=new Set(r.minuteReviewed||[]);$("minuteFilter").value="all";trackMap=retained;mapSelected=-1;resetMapForm();mapMsg(retained.length?"Mapa conservado para la misma grabación.":"Las marcas solo se guardan si exportas el mapa; pueden contener nombres privados.");syncContext(r.coachContext||{});report.coachContext={...context};marks=notes.map(m=>({...m}));previous=null;cursor=0;zoom=1;viewStart=0;selected=null;loop=false;loopIn=null;loopOut=null;reviewed=new Set(r.reviewed||[]);
     $("zoomLabel").textContent="1×";$("cursorReadout").dataset.window="";$("coachCompare").replaceChildren(el("p","Aún no hay una sesión anterior.","compare-empty"));$("previousReport").value="";
     $("coachResults").hidden=false;$("coachEmpty").hidden=true;
     $("reportTitle").textContent=demo?"Sesión de demostración":file?file.name:"Análisis de sesión";
@@ -505,7 +607,7 @@
     const rows=r.timeline.map(w=>{const tr=el("tr");for(const v of [time(w.startSec)+"–"+time(w.endSec),display(w.rmsDbfs," dB"),w.lowBandRatio===null?"—":Math.round(w.lowBandRatio*100)+"%",display(w.bpm),display(w.regularity),display(w.samplePeakDbfs," dBFS"),display(w.nearFullScalePct,"%")])tr.append(el("td",v));return tr;});
     $("windowRows").replaceChildren(...rows);
     $("findingFilter").value="all";$("reviewFilter").value="all";findingPage=0;setChartMode("energy");setRange(null,null);updateReview();$("findingInspector").replaceChildren(el("p","Selecciona un momento de revisión para ver su contexto."));$("markFinding").disabled=true;
-    renderFindings();if(r.findings.length){selectFinding(r.findings[0]);}renderMentor();renderMap();
+    renderFindings();if(r.findings.length){selectFinding(r.findings[0]);}renderMentor();renderMap();renderMinutes();
     $("coachLimits").replaceChildren(...r.limitations.map(x=>el("li",x)));
     $("markSecond").max=r.durationSec;$("markSecond").value=0;renderMarks();seek(0);enable();
   }
@@ -566,7 +668,7 @@
   }
   $("exportReport").addEventListener("click",()=>{
     if(!report)return;
-    const blob=new Blob([JSON.stringify({...report,coachContext:{...context},coachRevision:SessionCoach.COACH_REVISION,marks,reviewed:[...reviewed].sort((a,b)=>a-b)},null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=el("a");a.href=u;a.download="neboa-session-report.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+    const blob=new Blob([JSON.stringify({...report,coachContext:{...context},coachRevision:SessionCoach.COACH_REVISION,marks,minuteReviewed:[...minuteDone].sort((a,b)=>a-b),reviewed:[...reviewed].sort((a,b)=>a-b)},null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=el("a");a.href=u;a.download="neboa-session-report.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
   });
   $("exportPracticeCSV").addEventListener("click",()=>{
     if(!report)return;

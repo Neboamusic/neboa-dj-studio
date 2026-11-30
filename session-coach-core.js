@@ -259,6 +259,146 @@
   function mapCandidates(entries,start,end){
     return entries.filter(e=>e.second>=start&&e.second<end);
   }
+
+  // Minute Coach: group existing 20-second measurements; never synthesize finer audio data.
+  const MINUTE_REVISION="minute-coach-v1";
+  // [topic, title, drill, listening check]. These are optional artistic checks,
+  // not conclusions about instrumentation, arrangement or an individual deck.
+  const LISTENING={
+    techno:[
+      ["flow","Tensión sin prisa","Escucha si este minuto sostiene una idea. Repite el tramo variando una sola textura o capa de percusión durante 16/32 compases.","Compara dos tomas a volumen percibido similar; decide cuál conserva mejor la tensión que buscabas."],
+      ["bass","Kick y rumble","Ensaya un relevo de graves progresivo y otro al cambio de frase; si hay solapamiento, prueba dejar un solo grave dominante.","Escucha el ataque del kick y la cola del rumble; compara la proporción de graves sin buscar una cifra universal."],
+      ["rhythm","Drive y espacio rítmico","Cuenta los tiempos y mantén una referencia rítmica mientras introduces hats o percusión gradualmente. Prueba reducir una capa si compite con otra.","Comprueba por oído si el pulso sigue legible; una polirritmia deliberada no es un fallo."],
+      ["phrasing","Frases largas y microvariación","Marca tú el primer tiempo de una frase y ensaya el relevo a 16 y 32 compases. Cambia una sola decisión de entrada.","Escucha si se conserva la continuidad de la frase; usa Phrase Lab con un BPM confirmado."],
+      ["levels","Presión con margen","Graba una variante manteniendo estable la ganancia de canal y ajusta el trim antes de sumar capas si lo necesitas.","Iguala volumen de escucha; comprueba el true peak original con un medidor independiente."],
+      ["flow","Contraste y respiración","Escucha si conviene conservar la densidad o abrir un espacio deliberado. Ensaya una retirada de una capa sin imponer un breakdown.","Comprueba si el contraste prepara lo que viene después y sigue tu intención."],
+      ["phrasing","Efectos y salidas limpias","Si utilizaste delay o reverb, escucha sus colas alrededor del cambio; ensaya una variante con menos efecto y otra con una salida más larga.","Verifica que las colas no oculten el kick ni la entrada siguiente; el audio no identifica qué efecto se usó."],
+      ["rhythm","Disciplina de mezcla larga","Prueba dos tomas con la misma pareja de pistas: una con menos capas simultáneas y otra con una mezcla más prolongada.","Escucha el groove sin mirar la pantalla; la regularidad medida no demuestra sincronía entre decks."],
+      ["bass","EQ sin vaciar la mezcla","Si al relevar el grave pierdes peso, prueba una retirada de graves menos profunda y otra más rápida, con el kick principal como referencia.","Comprueba por oído si el centro del grave sigue definido. No deduzcas la posición del EQ de la proporción de graves."],
+      ["levels","Capas sin compensar con el master","En una repetición, limita los cambios de trim a un canal y deja el master estable. Escucha si al sumar capas aparece distorsión o falta de margen.","Anota los ajustes reales de la mesa y compara el nivel original; no deduzcas los ajustes del máster grabado."],
+      ["flow","Espacio en medios y textura","Si dos texturas compiten, prueba ceder espacio en los medios de una sola pista o reducir su tiempo de solapamiento.","Escucha si gana claridad sin perder densidad hipnótica; no afirmamos que haya choque espectral."],
+      ["phrasing","Entrada y retirada de percusión","Elige por oído una frase con cambios de percusión y ensaya retirar una capa al final de 8 o 16 compases antes de la entrada siguiente.","Compara la continuidad; no uses la rejilla de minutos como rejilla de fraseo."]
+    ],
+    "tech-house":[
+      ["flow","Groove con intención","Escucha si el movimiento invita a seguir bailando. Ensaya un relevo que mantenga una referencia de percusión y reserve el contraste para un cambio de arreglo.","Compara a oído la continuidad del pocket y del hook, si lo hay."],
+      ["bass","Relevo de bassline","Repite la mezcla con una línea de bajo dominante; compara un intercambio gradual con otro al cambio de frase.","Escucha la relación kick-bajo y si se pierde el movimiento de la línea melódica."],
+      ["rhythm","Swing y pocket","Cuenta el pulso, escucha clap y hats si están presentes y prueba ajustar la entrada por oído. No fuerces el swing de una pista a ser idéntico al de otra.","Confirma la relación de los transitorios y separa una síncopa intencional de una desviación de mezcla."],
+      ["phrasing","Entradas y hooks","Marca un inicio de frase verificado y ensaya a 8 y 16 compases. Si hay voces o hooks, prueba evitar que dos frases compitan.","Escucha el relevo y comprueba si la entrada tiene sentido musical, no solo matemático."],
+      ["levels","Ganancia y claridad","Graba una variante con trims estables y evita sumar ganancias innecesarias al superponer pistas.","Compara claridad de percusión y bajo a igual volumen percibido; mide true peak en el original."],
+      ["flow","Contraste de arreglos","Escucha si los cambios de arreglo se complementan. Ensaya reservar un hook o un break para otra frase en lugar de superponerlos por defecto.","Evalúa el espacio y el interés musical; no hay una frecuencia ideal de drops."],
+      ["phrasing","Efectos al servicio del groove","Si aplicaste eco o filtro, prueba una toma con menos efecto durante la salida y otra dejando respirar el hook.","Escucha si las colas tapan el siguiente golpe; no presupongas que se utilizó un efecto."],
+      ["rhythm","Percusión sin competencia","Ensaya una mezcla corta y otra más larga con percusión compatible. Retira una capa si el patrón se vuelve confuso.","Escucha si mantiene el pocket; la variación rítmica por sí sola no indica un error."],
+      ["bass","EQ y recuperación del bajo","Prueba anticipar o retrasar el relevo de bajos una frase, evitando sumar dos líneas dominantes sin intención.","Escucha si el regreso del grave mantiene el groove; no se puede inferir la posición de los filtros."],
+      ["levels","Control de ganancias entre arreglos","Si entra un hook más denso, compara una toma con trim de entrada ajustado previamente y otra sin esa corrección.","Iguala volumen de escucha y compara claridad; comprueba el medidor original antes de decidir."],
+      ["flow","Espacio para la voz o el motivo","Si aparecen voces o hooks, ensaya una versión con solapamiento más corto y otra dejando un puente de percusión.","Escucha si los motivos se entienden y si el cambio conserva el groove; no detectamos voces automáticamente."],
+      ["phrasing","Relevo de hook y break","Elige el inicio de frase tú mismo y prueba cambiar de pista antes del break frente a después de su resolución.","Anota la intención de cada toma; el momento del break debe comprobarse escuchando."]
+    ],
+    neutral:[
+      ["flow","Intención y contraste","Escucha qué idea musical querías desarrollar; ensaya una variante cambiando solo una capa.","Compara a igual volumen percibido."],
+      ["bass","Relevo de graves","Prueba un cambio progresivo y otro al inicio de frase.","Comprueba a oído la definición de kick y bajo."],
+      ["rhythm","Continuidad por oído","Cuenta el pulso y practica una entrada con grid comprobado.","Escucha el resultado; no deduzcas la fase entre decks."],
+      ["phrasing","Entrada de frase","Marca el primer tiempo a oído y ensaya 8/16/32 compases.","Comprueba el punto de entrada sin asumir downbeat detectado."],
+      ["levels","Margen de nivel","Ensaya con trims estables y revisa el nivel original.","Confirma true peak con medición independiente."]
+    ]
+  };
+  function minuteTime(s){
+    const ms=Math.max(0,Math.round(s*1000)),t=Math.floor(ms/1000),m=Math.floor(t/60),ss=String(t%60).padStart(2,"0")+(ms%1000?"."+String(ms%1000).padStart(3,"0").replace(/0+$/,""):"");
+    return m>=60?Math.floor(m/60)+":"+String(m%60).padStart(2,"0")+":"+ss:m+":"+ss;
+  }
+  function metricRange(windows,key,scale=1){
+    const a=windows.map(w=>w[key]).filter(v=>typeof v==="number"&&Number.isFinite(v));
+    return a.length?[round(Math.min(...a)*scale,2),round(Math.max(...a)*scale,2)]:null;
+  }
+  function rangeLabel(a,unit=""){return a===null?"sin estimación":a[0]===a[1]?a[0]+unit:a[0]+" a "+a[1]+unit;}
+  function windowEvidence(w){
+    return minuteTime(w.startSec)+"–"+minuteTime(w.endSec)+": RMS "+w.rmsDbfs+" dBFS; graves "+(w.lowBandRatio==null?"—":round(w.lowBandRatio*100,1)+"%")+"; tempo "+(w.bpm??"—")+" BPM; pulso "+(w.regularity??"—")+"; pico "+w.samplePeakDbfs+" dBFS; cerca de escala "+w.nearFullScalePct+"%.";
+  }
+
+  function minuteObservation(kind,windows){
+    if(!windows.length)return "El intervalo del aviso no tiene ventanas originales disponibles.";
+    const a=windows[0],b=windows.at(-1),signed=(v,u)=> (v>0?"+":"")+round(v,2)+u;
+    if(kind==="level"){
+      const max=Math.max(...windows.map(w=>w.nearFullScalePct)),peak=Math.max(...windows.map(w=>w.samplePeakDbfs));
+      return "Hasta "+round(max,4)+"% de muestras cerca de escala máxima y pico de "+peak+" dBFS tras remuestreo. Comprueba los niveles en el original; no es una medición de true peak ni una prueba de distorsión.";
+    }
+    if(windows.length<2)return "Solo una ventana original disponible; no se afirma una dirección de cambio.";
+    if(kind==="energy"){
+      const delta=b.rmsDbfs-a.rmsDbfs;
+      return "RMS entre primera y última ventana: "+signed(delta," dB")+". "+(delta<0?"Si querías mantener presión, escucha el relevo y contrasta una toma con ganancia estable. Una caída deliberada puede ser correcta.":delta>0?"Si buscabas continuidad, prueba sumar capas sin compensar con el master. Una subida intencionada también es válida.":"Sin cambio neto entre esas ventanas; escucha el contexto.");
+    }
+    if(kind==="bass"&&a.lowBandRatio!==null&&b.lowBandRatio!==null){
+      const delta=(b.lowBandRatio-a.lowBandRatio)*100;
+      return "Proporción de graves: "+signed(delta," pp")+". "+(delta>0?"Escucha si el nuevo grave aporta peso o enmascara el kick; prueba separar las dos líneas.":delta<0?"Escucha si el relevo deja un hueco buscado o pierde peso; prueba una entrada más gradual.":"Comprueba de oído el solapamiento.")+" La proporción no mide ajustes de EQ.";
+    }
+    if(kind==="tempo"&&a.bpm!==null&&b.bpm!==null)return "Tempo estimado: "+a.bpm+" → "+b.bpm+" BPM ("+signed(b.bpm-a.bpm," BPM")+"). Confirma si era una aceleración/frenada intencionada, una diferencia de arreglo o una estimación ambigua antes de cambiar pitch.";
+    if(kind==="pulse"&&a.regularity!==null&&b.regularity!==null)return "Autocorrelación del pulso: "+a.regularity+" → "+b.regularity+". Escucha el patrón antes de corregir: un break, swing o polirritmia deliberados pueden modificar la estimación.";
+    return "Faltan valores comparables para cuantificar la dirección. No atribuyas el aviso a una causa sin escucharlo.";
+  }
+  function minuteReviews(report,context={},reviewed=[]){
+    const c=coachContext(context),d=report.durationSec;
+    if(!Number.isFinite(d)||d<10||d>86400)throw Error("Duración inválida para Minute Coach.");
+    const checked=new Set(reviewed),count=Math.ceil(d/60),minutes=Array.from({length:count},(_,index)=>({index,startSec:index*60,endSec:Math.min(d,(index+1)*60),windows:[],findings:[]}));
+    // Validated reports have contiguous windows of at most 20.01 s. When an
+    // imported window crosses a minute, show its original extent, not a split measurement.
+    for(const w of report.timeline){
+      for(let i=Math.max(0,Math.floor(w.startSec/60));i<count&&i*60<w.endSec;i++)minutes[i].windows.push(w);
+    }
+    for(const [index,f] of report.findings.entries()){
+      // The DSP emits single-window or adjacent-pair findings, never hour-long alerts.
+      if(!own(GENERIC,f.kind)||!(f.endSec>f.startSec)||f.endSec-f.startSec>40.02)continue;
+      for(let i=Math.max(0,Math.floor(f.startSec/60));i<count&&i*60<f.endSec;i++)minutes[i].findings.push({f,index});
+    }
+    const order=GOAL_ORDER[c.goal],rank=k=>k==="level"?-1:order.includes(k)?order.indexOf(k):99;
+    const library=LISTENING[c.genre];
+    return minutes.map(m=>{
+      const w=m.windows,metrics={rms:metricRange(w,"rmsDbfs"),bass:metricRange(w,"lowBandRatio",100),bpm:metricRange(w,"bpm"),pulse:metricRange(w,"regularity"),peak:metricRange(w,"samplePeakDbfs"),near:metricRange(w,"nearFullScalePct")};
+      const tempoWindows=w.filter(v=>v.bpm!==null).length;
+      const activeWindows=w.filter(v=>v.rmsDbfs>-70&&v.endSec-v.startSec>=10).length;
+      const groups=new Map();
+      for(const x of m.findings){const list=groups.get(x.f.kind)||[];list.push(x);groups.set(x.f.kind,list);}
+      const advice=[];
+      for(const [kind,items] of [...groups.entries()].sort((a,b)=>rank(a[0])-rank(b[0]))){
+        const {f,index}=items.find(x=>!checked.has(x.index))||items[0],drill=findingAdvice(f,c);
+        // Use the exact source finding interval. The adjacent source window may
+        // lie in another minute; retain its actual timestamp in the evidence.
+        const startBucket=Math.max(0,Math.floor(f.startSec/60)),endBucket=Math.min(count-1,Math.floor((f.endSec-1e-6)/60));
+        const sourceWindows=[...new Set(minutes.slice(startBucket,endBucket+1).flatMap(x=>x.windows))].filter(v=>v.endSec>f.startSec&&v.startSec<f.endSec).sort((a,b)=>a.startSec-b.startSec);
+        const evidence=(sourceWindows.length<=4?sourceWindows:[sourceWindows[0],sourceWindows[1],sourceWindows.at(-2),sourceWindows.at(-1)]).map(windowEvidence);
+        advice.push({type:"measured",kind,title:drill.title,observation:minuteObservation(kind,sourceWindows),exercise:drill.exercise,check:drill.check,context:drill.context,startSec:f.startSec,endSec:f.endSec,findingIndex:index,count:items.length,reviewedCount:items.filter(x=>checked.has(x.index)).length,evidence});
+      }
+      if(!tempoWindows){
+        advice.push({type:"coverage",kind:"tempo",title:"Tempo no estimado en este tramo",exercise:"Cuenta el pulso de oído o comprueba el BPM y grid en tu software DJ. Si quieres ensayar una frase, introduce el BPM verificado en Phrase Lab.",check:"No atribuyas el resultado a un mal beatmatching: puede faltar modulación o haber silencio, un breakdown o un tramo demasiado corto.",context:"La ausencia de estimación es una limitación del método.",startSec:m.startSec,endSec:m.endSec,evidence:["0 de "+w.length+" ventanas con estimación BPM."]});
+      }else if(tempoWindows<w.length){
+        advice.push({type:"coverage",kind:"tempo",title:"Cobertura parcial de tempo",exercise:"Escucha primero las ventanas sin estimación y confirma por oído dónde reaparece una referencia rítmica.",check:"Compara solo las ventanas con BPM estimado; no rellenes los huecos con el tempo de una pista.",context:"No equivale a detectar una pérdida de ritmo.",startSec:m.startSec,endSec:m.endSec,evidence:[tempoWindows+" de "+w.length+" ventanas con estimación BPM."]});
+      }
+      const focus=library.filter(t=>t[0]===c.goal);
+      const first=focus[m.index%focus.length]||library[m.index%library.length];
+      const other=library.filter(t=>t[0]!==first[0]);
+      const second=other[m.index%other.length];
+      for(const t of [first,second]){
+        advice.push({type:"manual",kind:t[0],title:t[1],exercise:t[2],check:t[3],context:SLOT_TIPS[c.genre][c.slot],startSec:m.startSec,endSec:m.endSec,evidence:[]});
+      }
+      return {index:m.index,startSec:m.startSec,endSec:m.endSec,partial:m.endSec-m.startSec<60,windows:w,metrics,tempoWindows,activeWindows,findings:m.findings.map(x=>x.index),pending:m.findings.filter(x=>!checked.has(x.index)).length,advice};
+    });
+  }
+  function minuteReport(report,context={},reviewed=[],minuteDone=[]){
+    const c=coachContext(context),minutes=minuteReviews(report,c,reviewed),done=new Set(minuteDone);
+    const lines=["NEBØA DJ Studio / Minute Coach","Method: "+MINUTE_REVISION+" | DSP: "+(report.analysisRevision||"unknown"),
+      "Source: "+(report.sourceMode==="synthetic"?"synthetic demo":report.sourceMode==="recording"?"recording (declared/imported)":"unknown"),
+      "Profile: "+GENRES[c.genre].label+" | "+SLOTS[c.slot]+" | "+GOALS[c.goal],
+      "Duration: "+report.durationSec+" s. Minutes are summaries of original 20-second windows, not new detections.",
+      "Los avisos son hipótesis, no errores demostrados. Las tareas manuales no son detecciones. No incluye nombres de pistas, rutas, audio ni notas personales."];
+    for(const m of minutes){
+      lines.push("","MINUTO "+(m.index+1)+" | "+minuteTime(m.startSec)+"–"+minuteTime(m.endSec)+(m.partial?" (parcial)":"")+" | "+(done.has(m.index)?"Revisado":"Pendiente"),
+        "RMS "+rangeLabel(m.metrics.rms," dBFS")+" | graves "+rangeLabel(m.metrics.bass,"%")+" | tempo "+rangeLabel(m.metrics.bpm," BPM")+" | ventanas con BPM "+m.tempoWindows+"/"+m.windows.length,
+        "Avisos del método: "+m.findings.length+"; pendientes: "+m.pending+".");
+      for(const w of m.windows)lines.push(windowEvidence(w));
+      for(const a of m.advice){
+        lines.push((a.type==="measured"?"AVISO DEL INFORME":a.type==="coverage"?"COBERTURA":"PRÁCTICA MANUAL")+" · "+minuteTime(a.startSec)+"–"+minuteTime(a.endSec)+" · "+a.title,...a.evidence,...(a.observation?[a.observation]:[]),a.exercise,"Comprueba: "+a.check,a.context);
+      }
+    }
+    return lines.join("\n")+"\n";
+  }
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
@@ -342,5 +482,5 @@
         timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief,MAP_SCHEMA,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime,windowEvidence,rangeLabel};
 });

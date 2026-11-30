@@ -37,3 +37,11 @@ Real Chromium candidate screenshots of the generated demo and two explicitly fic
 ab8d5ccb6fad2dce960a859101df08545c3595e2c3547c3226addf9034c421b4  v061/track-map-desktop.jpg
 cf13a9b379ec14569dac73e433ecbcd67a2011d0ce5646913702d855e68c743f  v061/track-map-mobile.jpg
 9f3cac5c6529144017c82a2d6d618bbb0e56baf04a5a08fdbed99b1f76783ad8  v061/track-map-timeline.jpg
+
+## Minute Coach v0.7.0-beta.1
+
+Real Chromium candidate captures (1440 × 1100 and 390 × 844) from the generated 128 BPM demo with fictional map labels. The desktop image switches the declared coaching profile to techno without re-running the DSP; the house image and mobile advice use the tech house profile. This illustrates that profiles do not classify audio or modify measurements. No real DJ recordings, track data or personal paths.
+c8551387cd477253fca357dd70d6f54a0935eb6fa60c9bccee5eee9417051a22  v070/minute-coach-desktop.jpg
+47d8aef0d14eaa5f88e3bcd642ca22745df42391855752c1b09918ea52c1e0b8  v070/minute-coach-house.jpg
+d7ec82116d917fbfce3167461f767775827c6143b4abada0236eb6f817adba32  v070/minute-coach-mobile-advice.jpg
+ff4ad8abd32d6b0ef5da405be2b676b0db321587217b9ca5059a3a0424ca549f  v070/minute-coach-mobile.jpg

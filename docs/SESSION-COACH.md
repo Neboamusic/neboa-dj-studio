@@ -19,6 +19,7 @@ Session Coach is a performance review and deliberate-practice tool for techno an
 | Timeline | Click or scrub, zoom, switch energy/bass, tempo/pulse and level/peak views, or read the current 20-second measurement window. Set A and B at the cursor to loop any interval of at least one second. |
 | Review queue | Filter by category and pending/reviewed status; page through long lists and choose a candidate for focused listening. |
 | Inspector | Read what changed, listen again, repeat the selected interval, mark it reviewed or reopen it, and turn the observation into a practice note. |
+| Minute Coach | Review every recording-relative minute, including the partial tail. See original window ranges, evidence-linked advice, manual exercises, reviewed status and a complete local text export. [Guide](MINUTE-COACH.md). |
 | Track Map | Declare recording-relative track entries; import timestamped TSV/JSON, inspect adjacent windows and metadata, prepare A/B and save a separate private map. [Guide](TRACK-MAP.md). |
 | Practice journal and comparison | Save timestamped, clickable notes and review status; export CSV or compare JSON reports from similar sessions. |
 
@@ -83,4 +84,4 @@ Development: `node --test tests/session-coach.test.js` and `node --check session
 
 ## Future scope, not implemented
 
-Optional local LLM adapter, official Rekordbox playlist/history imports beyond the implemented manual timestamped Track Map, separate deck signals, automatic phrase/downbeat alignment, transition detection validated on annotated sessions, harmonic compatibility from source tracks, and original-resolution LUFS/true peak for the complete recording. These require additional data and evaluation; this beta deliberately does not claim them.
+Minute Coach is now available for per-minute listening and practice; see [Minute Coach](MINUTE-COACH.md). Optional local LLM adapter, official Rekordbox playlist/history imports beyond the implemented manual timestamped Track Map, separate deck signals, automatic phrase/downbeat alignment, transition detection validated on annotated sessions, harmonic compatibility from source tracks, and original-resolution LUFS/true peak for the complete recording. These require additional data and evaluation; this beta deliberately does not claim them.

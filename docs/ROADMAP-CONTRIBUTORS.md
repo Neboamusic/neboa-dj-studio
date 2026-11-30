@@ -2,10 +2,11 @@
 
 **Mission:** open DJ performance intelligence, with understandable measurements and repeatable practice, not a replacement for DJ software or artistic judgement.
 
-## Shipped in 0.6 beta
+## Shipped in 0.6–0.7 beta
 
 - Genre- and slot-aware explainable coaching; practice goals and review-linked exercises.
 - Manual phrase lab (8/16/32/64 bars), local brief for optional external/local-model use, JSON context, reproducible synthetic benchmarks.
+- Minute Coach (v0.7): original window ranges, categorized evidence-linked advice, rotating manual techno/tech house exercises, minute review state, bounded playback, local TXT export and CLI. [Guide](MINUTE-COACH.md).
 - Manual timestamped Track Map (v0.6.1): declared labels and Camelot/BPM metadata, nearby complete DSP windows, genre-aware transition context, private JSON/TSV import. [Guide](TRACK-MAP.md).
 - Existing harmonic planner, cue suggestions, read-only USB inspection, optional local track loudness tools.
 

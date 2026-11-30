@@ -2,7 +2,7 @@
 "use strict";
 // FFmpeg streams decoded PCM; no temporary audio files, no uploads.
 const {spawn}=require("node:child_process");
-const {Analyzer,RATE,GENRES,COACH_REVISION,coachContext}=require("./session-coach-core.js");
+const {Analyzer,RATE,GENRES,COACH_REVISION,coachContext,minuteReport}=require("./session-coach-core.js");
 async function analyze(file,settings={},context={}){
   context=coachContext(context);
   const analyzer=new Analyzer(settings);
@@ -29,11 +29,13 @@ async function analyze(file,settings={},context={}){
 }
 async function main(){
   const args=process.argv.slice(2),file=args.shift();
-  if(!file||file==="--help"){console.log("Usage: node session-coach-cli.js /path/to/recording [minBpm maxBpm] [--profile techno|tech-house|neutral] [--slot practice|warmup|peak|closing] [--goal flow|bass|rhythm|phrasing|levels] > report.json\nRequires Node.js and FFmpeg; audio is read only. Genre is DJ-declared, presets are editable.");return;}
+  if(!file||file==="--help"){console.log("Usage: node session-coach-cli.js /path/to/recording [minBpm maxBpm] [--profile techno|tech-house|neutral] [--slot practice|warmup|peak|closing] [--goal flow|bass|rhythm|phrasing|levels] [--minute-report] > report.json\nRequires Node.js and FFmpeg; audio is read only. Genre is DJ-declared, presets are editable. --minute-report emits a plain-text coaching report instead of JSON; redirect to a .txt file.");return;}
+  let minuteText=false;
   const values=[],ctx={},fields={"--profile":"genre","--slot":"slot","--goal":"goal"};
   while(args.length){
     const arg=args.shift();
-    if(Object.hasOwn(fields,arg)){
+    if(arg==="--minute-report"){if(minuteText)throw Error("Repeated option: "+arg);minuteText=true;}
+    else if(Object.hasOwn(fields,arg)){
       const key=fields[arg];if(Object.hasOwn(ctx,key)||!args.length)throw Error("Missing or repeated option: "+arg);
       ctx[key]=args.shift();
     }else if(/^--/.test(arg))throw Error("Unknown option: "+arg);
@@ -42,7 +44,7 @@ async function main(){
   if(values.length!==0&&values.length!==2)throw Error("Provide both minBpm and maxBpm, or neither.");
   const context=coachContext(ctx),preset=GENRES[context.genre];
   const report=await analyze(require("node:path").resolve(file),{minBpm:values[0]??preset.minBpm,maxBpm:values[1]??preset.maxBpm},context);
-  process.stdout.write(JSON.stringify(report,null,2)+"\n");
+  process.stdout.write(minuteText?minuteReport(report,context):JSON.stringify(report,null,2)+"\n");
 }
 if(require.main===module)main().catch(e=>{console.error("Session Coach:",e.message);process.exitCode=1;});
 module.exports={analyze};

@@ -57,7 +57,7 @@ const server=http.createServer((req,res)=>{
       await wait(100);
     }
     const capture=async(name)=>{
-      if(!process.env.NEBOA_SCREENSHOT_DIR)return;
+      if(!process.env.NEBOA_SCREENSHOT_DIR||(process.env.NEBOA_SCREENSHOT_ONLY==="minute"&&!name.startsWith("minute-coach-")))return;
       const shot=await call("Page.captureScreenshot",{format:"jpeg",quality:75,fromSurface:true});
       fs.writeFileSync(path.join(process.env.NEBOA_SCREENSHOT_DIR,name+".jpg"),Buffer.from(shot.data,"base64"));
     };
@@ -69,9 +69,33 @@ const server=http.createServer((req,res)=>{
     await until("!document.getElementById('playPause').disabled");
     await checkLayout("analyzed");await capture("analyzed-desktop");
     assert.equal(await evaluate("document.getElementById('mentorGenre').value"),"techno");
+    assert.equal(await evaluate("document.getElementById('minuteCount').textContent"),"2");
+    assert.equal(await evaluate("document.getElementById('minuteCandidateCount').textContent"),"1");
+    assert.ok(await evaluate("document.querySelector('.minute-tip.measured').textContent.includes('RMS entre primera y última ventana')"));
+    assert.equal(await evaluate("document.querySelectorAll('.minute-tip.manual').length"),2);
+    await evaluate("document.querySelectorAll('.minute-row')[1].click()");
+    assert.ok(await evaluate("document.getElementById('minuteDetail').textContent.includes('1:00–1:20')&&document.getElementById('minuteDetail').textContent.includes('tramo parcial')"));
+    assert.equal(await evaluate("document.querySelectorAll('.minute-tip.measured').length"),0);
+    assert.equal(await evaluate("document.querySelectorAll('.minute-tip.manual').length"),2);
+    await evaluate("document.querySelectorAll('.minute-row')[0].click();document.querySelector('.minute-listen').click()");
+    await until("!document.getElementById('sessionAudio').paused");
+    await evaluate("document.getElementById('sessionAudio').currentTime=60.1;document.getElementById('sessionAudio').dispatchEvent(new Event('timeupdate'))");
+    await until("document.getElementById('sessionAudio').paused");
+    await evaluate("document.querySelector('#minuteDetail .minute-actions button[aria-pressed]').click()");
+    assert.equal(await evaluate("document.getElementById('minuteDoneCount').textContent"),"1");
+    await evaluate("document.getElementById('minuteFilter').value='done';document.getElementById('minuteFilter').dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelectorAll('.minute-row').length"),1);
+    await evaluate("document.getElementById('minuteFilter').value='all';document.getElementById('minuteFilter').dispatchEvent(new Event('change'));document.getElementById('seekPosition').value=65;document.getElementById('seekPosition').dispatchEvent(new Event('input'));document.getElementById('minuteAtCursor').click()");
+    assert.equal(await evaluate("document.getElementById('minuteJump').value"),"2");
+    assert.ok(await evaluate("Math.abs(Number(document.getElementById('seekPosition').value)-65)<.1"));
+    await evaluate("document.getElementById('minuteJump').value=1;document.getElementById('minuteGo').click()");
+    assert.equal(await evaluate("document.getElementById('minuteJump').value"),"1");
+
     assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Mantener tensión')"));
     await evaluate("document.getElementById('mentorGenre').value='tech-house';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorSlot').value='warmup';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));document.getElementById('mentorGoal').value='phrasing';document.getElementById('mentorGoal').dispatchEvent(new Event('change'))");
     assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Conservar el groove')&&document.getElementById('mentorTasks').textContent.includes('Entrena el cambio de frase')"));
+    assert.ok(await evaluate("document.getElementById('minuteDetail').textContent.includes('Entradas y hooks')&&document.getElementById('minuteDetail').textContent.includes('Conservar el groove')"));
+
     assert.deepEqual(await evaluate("[Number(document.getElementById('minBpm').value),Number(document.getElementById('maxBpm').value)]"),[130,160]);
     const brief=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportCoachBrief').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return await saved.text()})()");
     assert.ok(brief.includes("Tech house")&&brief.includes("REVIEW CANDIDATE")&&brief.includes("Window "));
@@ -117,7 +141,7 @@ const server=http.createServer((req,res)=>{
     await evaluate("document.activeElement.blur()");
     await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
     await evaluate("window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("analyzed-mobile");
-    if(process.env.NEBOA_SCREENSHOT_DIR){
+    if(process.env.NEBOA_SCREENSHOT_DIR&&process.env.NEBOA_SCREENSHOT_ONLY!=="minute"){
       await evaluate("document.getElementById('timelineSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("timeline-mobile");
     }
     await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await wait(150);
@@ -148,7 +172,7 @@ const server=http.createServer((req,res)=>{
     await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
     assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);
     const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(exported.marks[0].note,"Ensayo de frase");
+    assert.equal(exported.marks[0].note,"Ensayo de frase");assert.deepEqual(exported.minuteReviewed,[0]);
     assert.equal(exported.schema,"neboa-session-coach/1");
     assert.equal(exported.sourceMode,"synthetic");assert.deepEqual(exported.coachContext,{genre:"techno",slot:"practice",goal:"flow"});assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.equal(exported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
     const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
@@ -157,7 +181,7 @@ const server=http.createServer((req,res)=>{
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.coachContext,exported.coachContext);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
+    assert.equal(imported.privatePath,undefined);assert.deepEqual(imported.minuteReviewed,[0]);assert.equal(await evaluate("document.getElementById('minuteDoneCount').textContent"),"1");assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.coachContext,exported.coachContext);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("window.__originalDecode=OfflineAudioContext.prototype.decodeAudioData;OfflineAudioContext.prototype.decodeAudioData=()=>new Promise(()=>{});document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Decodificando')");
@@ -178,7 +202,7 @@ const server=http.createServer((req,res)=>{
     await until("!document.getElementById('coachResults').hidden&&document.getElementById('sessionStatus').textContent.includes('Demo sintética')");
     const house=await evaluate("({genre:document.getElementById('mentorGenre').value,bpm:Number(document.querySelectorAll('.coach-metric strong')[1].textContent),coach:document.getElementById('mentorTasks').textContent})");
     assert.equal(house.genre,"tech-house");assert.ok(Math.abs(house.bpm-128)<1.5);assert.ok(house.coach.includes("groove"));
-    if(process.env.NEBOA_SCREENSHOT_DIR){
+    if(process.env.NEBOA_SCREENSHOT_DIR&&process.env.NEBOA_SCREENSHOT_ONLY!=="minute"){
       await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
       await evaluate("document.getElementById('mentorSlot').value='warmup';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));document.getElementById('mentorSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("mentor-tech-house");
       await evaluate("document.getElementById('sourceEdit').click();document.getElementById('sourceGenre').value='techno';document.getElementById('sourceGenre').dispatchEvent(new Event('change'));document.getElementById('demoSession').click()");
@@ -219,15 +243,47 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(await grab("mapExport"),privateMap);
     await evaluate("document.querySelectorAll('.map-select')[1].click()");
     await checkLayout("mapped");
-    if(process.env.NEBOA_SCREENSHOT_DIR){
+    if(process.env.NEBOA_SCREENSHOT_DIR&&process.env.NEBOA_SCREENSHOT_ONLY!=="minute"){
       await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
       await evaluate("document.getElementById('trackMapSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-desktop");
       await evaluate("document.getElementById('timelineSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-timeline");
       await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('trackMapSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(180);await capture("track-map-mobile");
     }
+    await evaluate("document.getElementById('minuteJump').value=1;document.getElementById('minuteGo').click()");
+    assert.ok(await evaluate("document.getElementById('minuteDetail').textContent.includes('Synthetic reference B')"));
+    const minuteText=await grab("minuteExport",false);
+    assert.ok(minuteText.includes("MINUTO 1")&&minuteText.includes("MINUTO 2")&&minuteText.includes("PRÁCTICA MANUAL")&&minuteText.includes("AVISO DEL INFORME"));
+    assert.ok(!minuteText.includes("Synthetic reference")&&!minuteText.includes("Fictitious Artist"));
+    if(process.env.NEBOA_SCREENSHOT_DIR){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.getElementById('mentorGenre').value='techno';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorGoal').value='flow';document.getElementById('mentorGoal').dispatchEvent(new Event('change'));document.getElementById('minuteSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("minute-coach-desktop");
+      await evaluate("document.getElementById('mentorGenre').value='tech-house';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorGoal').value='bass';document.getElementById('mentorGoal').dispatchEvent(new Event('change'));document.getElementById('minuteSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("minute-coach-house");
+      await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.getElementById('minuteSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("minute-coach-mobile");
+      await evaluate("document.querySelector('.minute-tip').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("minute-coach-mobile-advice");
+    }
+    // A long generated report exercises paging and direct navigation without
+    // opening a large recording. No private map or audio is retained.
+    const long={...exported,durationSec:3905,summary:{...exported.summary},timeline:Array.from({length:196},(_,i)=>({...exported.timeline[0],startSec:i*20,endSec:Math.min(3905,(i+1)*20)})),findings:[],marks:[],reviewed:[],minuteReviewed:[64],sourceMode:"synthetic"};
+    delete long.waveform;delete long.waveformBinSec;
+    const longPath=path.join(profile,"long-synthetic-report.json");fs.writeFileSync(longPath,JSON.stringify(long));
+    await evaluate("window.confirm=()=>true");
+    await setFile("#reportFile",[longPath]);await until("document.getElementById('minuteCount').textContent==='66'");
+    assert.equal(await evaluate("document.querySelectorAll('.minute-row').length"),15);
+    await evaluate("document.getElementById('minuteNext').click()");
+    assert.equal(await evaluate("document.querySelector('.minute-row').dataset.minute"),"15");
+    await evaluate("document.getElementById('minuteJump').value=66;document.getElementById('minuteGo').click()");
+    assert.equal(await evaluate("document.querySelector('.minute-row[aria-pressed=true]').dataset.minute"),"65");
+    assert.ok(await evaluate("document.getElementById('minuteDetail').textContent.includes('tramo parcial')"));
+    assert.ok(await evaluate("document.querySelector('.minute-listen').disabled"));
+    await evaluate("document.getElementById('minuteFilter').value='done';document.getElementById('minuteFilter').dispatchEvent(new Event('change'))");
+    assert.equal(await evaluate("document.querySelectorAll('.minute-row').length"),1);
+    assert.equal(await evaluate("document.querySelector('.minute-row').dataset.minute"),"64");
+    assert.deepEqual((await grab("exportReport")).minuteReviewed,[64]);
+    await checkLayout("minute-report");
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true,trackMap:true,mapImportRoundtrip:true,mapPrivacy:true,minuteCoach:true,minutePreview:true,minuteReportPrivacy:true,minutePaging:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

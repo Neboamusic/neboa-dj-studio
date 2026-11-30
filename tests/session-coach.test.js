@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice,mapTime,mapEntries,parseMapTSV,exportMap,importMap,mapRelation,mapTransition,mapCandidates,MINUTE_REVISION,minuteReviews,minuteReport,minuteTime}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -107,6 +107,8 @@ test("CLI streams real FFmpeg-decoded synthetic WAV without overwriting",async(t
     const themed=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"--profile","tech-house","--slot","warmup","--goal","bass"],{encoding:"utf8"});
     assert.equal(themed.status,0,themed.stderr);const tr=JSON.parse(themed.stdout);
     assert.deepEqual(tr.settings,{minBpm:118,maxBpm:138});assert.deepEqual(tr.coachContext,{genre:"tech-house",slot:"warmup",goal:"bass"});
+    const minute=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"--profile","tech-house","--goal","bass","--minute-report"],{encoding:"utf8"});
+    assert.equal(minute.status,0,minute.stderr);assert.match(minute.stdout,/MINUTO 1/);assert.match(minute.stdout,/Relevo de bassline/);assert.ok(!minute.stdout.includes(file));
     const bad=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),path.join(dir,"missing.wav")],{encoding:"utf8"});
     assert.notEqual(bad.status,0);assert.equal(bad.stdout,"");
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -225,4 +227,59 @@ test("transition context uses complete nearby windows and separates metadata fro
   const close=mapEntries([{second:30,title:"A"},{second:35,title:"B"},{second:41,title:"C"}],80);
   const sparse=mapTransition(r,close,1);assert.equal(sparse.delta,null);assert.equal(sparse.before,null);assert.equal(sparse.after,null);assert.equal(sparse.trackBpmDelta,null);
   assert.throws(()=>mapTransition(r,m,0));
+});
+
+test("minute coach covers complete and partial minutes, preserving original window bounds",()=>{
+  const timeline=Array.from({length:7},(_,i)=>({startSec:i*20,endSec:Math.min(125,i*20+20),rmsDbfs:i<2?-15:-21,lowBandRatio:i<2?.6:.3,bpm:i<6?142:null,regularity:i<6?.8:null,samplePeakDbfs:-4,nearFullScalePct:0}));
+  const r={durationSec:125,timeline,findings:[
+    {startSec:20,endSec:60,kind:"energy",detail:"PRIVATE IMPORT TEXT"},
+    {startSec:40,endSec:80,kind:"bass",detail:"PRIVATE IMPORT TEXT"},
+    {startSec:60,endSec:100,kind:"tempo"},
+    {startSec:0,endSec:125,kind:"level"}, // impossible for native method; ignore
+    {startSec:120,endSec:125,kind:"unknown"}
+  ]};
+  const m=minuteReviews(r,{genre:"techno",goal:"bass"},[0]);
+  assert.deepEqual(m.map(x=>[x.startSec,x.endSec]),[[0,60],[60,120],[120,125]]);
+  assert.deepEqual(m.map(x=>x.windows.length),[3,3,1]);
+  assert.deepEqual(m.map(x=>x.findings),[[0,1],[1,2],[]]);
+  assert.deepEqual(m.map(x=>x.partial),[false,false,true]);
+  assert.deepEqual(m[0].metrics.rms,[-21,-15]);assert.deepEqual(m[0].metrics.bass,[30,60]);
+  assert.equal(m[0].pending,1);assert.equal(m[2].tempoWindows,0);assert.equal(m[2].activeWindows,0);
+  assert.equal(m[0].advice[0].kind,"bass");
+  const e=m[0].advice.find(x=>x.kind==="energy"&&x.type==="measured");
+  assert.equal(e.reviewedCount,1);assert.match(e.observation,/-6 dB/);
+  const a=m[1].advice.find(x=>x.kind==="bass"&&x.type==="measured");
+  assert.equal(a.startSec,40);assert.equal(a.endSec,80);assert.ok(a.evidence[0].startsWith("0:40–1:00"));
+  assert.equal(m[2].advice.filter(x=>x.type==="manual").length,2);
+  assert.equal(m[2].advice.filter(x=>x.type==="coverage").length,1);
+});
+test("minute advice adapts to genre, goal and slot, and keeps artistic prompts clearly manual",()=>{
+  const r={durationSec:120,timeline:Array.from({length:6},(_,i)=>({startSec:i*20,endSec:(i+1)*20,rmsDbfs:-15,lowBandRatio:.5,bpm:142,regularity:.8,samplePeakDbfs:-4,nearFullScalePct:0})),findings:[]};
+  const techno=minuteReviews(r,{genre:"techno",goal:"bass",slot:"peak"});
+  const house=minuteReviews(r,{genre:"tech-house",goal:"bass",slot:"warmup"});
+  assert.equal(techno[0].advice[0].title,"Kick y rumble");assert.equal(house[0].advice[0].title,"Relevo de bassline");
+  assert.notEqual(techno[0].advice[0].context,house[0].advice[0].context);
+  assert.notEqual(techno[0].advice[0].title,techno[1].advice[0].title);
+  assert.ok(techno.flatMap(m=>m.advice).every(a=>a.type==="manual"&&a.evidence.length===0));
+  const clipped={...r,timeline:r.timeline.map((w,i)=>({...w,nearFullScalePct:i===1?.4:0})),findings:[{startSec:20,endSec:40,kind:"level"}]};
+  const a=minuteReviews(clipped,{genre:"tech-house",goal:"flow"})[0].advice[0];
+  assert.equal(a.kind,"level");assert.match(a.observation,/0.4%/);assert.match(a.observation,/true peak/);
+});
+test("minute report uses only fixed coaching and numeric evidence, never imported free text or map",()=>{
+  const r=synthetic(80,t=>({gain:t<40?.5:.23,bpm:145,frequency:62}));
+  r.sourceMode="synthetic";r.filename="PRIVATE_NAME";r.marks=[{second:1,note:"SECRET_NOTE"}];r.entries=[{title:"SECRET_TRACK"}];
+  r.findings[0].detail="SECRET_DETAIL";r.findings[0].exercise="SECRET_EXERCISE";
+  const out=minuteReport(r,{genre:"techno"},[],[0]);
+  assert.match(out,/minute-coach-v1/);assert.match(out,/MINUTO 1 \| 0:00–1:00 \| Revisado/);
+  assert.match(out,/MINUTO 2 \| 1:00–1:20 \(parcial\) \| Pendiente/);
+  assert.match(out,/AVISO DEL INFORME/);assert.match(out,/PRÁCTICA MANUAL/);assert.ok(!/SECRET_|PRIVATE_NAME/.test(out));
+  assert.equal(minuteTime(3602.5),"1:00:02.5");
+});
+test("minute coach scales to maximum 24-hour report with boundary abstention",()=>{
+  const timeline=Array.from({length:4320},(_,i)=>({startSec:i*20,endSec:(i+1)*20,rmsDbfs:-18,lowBandRatio:.4,bpm:128,regularity:.8,samplePeakDbfs:-5,nearFullScalePct:0}));
+  const r={durationSec:86400,timeline,findings:[{kind:"energy",startSec:20,endSec:60}]};
+  const m=minuteReviews(r,{genre:"tech-house",goal:"flow"});
+  assert.equal(m.length,1440);assert.equal(m.at(-1).endSec,86400);assert.equal(m.at(-1).windows.length,3);
+  assert.deepEqual(m[0].findings,[0]);assert.deepEqual(m[1].findings,[]);
+  assert.equal(m.flatMap(x=>x.windows).length,4320);
 });

@@ -39,6 +39,11 @@
 - Mapa de entradas declaradas, TSV/JSON local, inspector con comparación de ventanas completas del máster y metadatos Camelot/BPM declarados. Rango A/B contextual, notas y mentor diferenciados; exportación privada separada.
 - No se infieren títulos, límites de mezcla, beats exactos ni tonalidad del máster. Integración nativa con historiales documentados y validación real siguen abiertas. [Guía](docs/TRACK-MAP.md).
 
+## 1.5. Minute Coach 0.7.0-beta.1
+
+- Revisión por minuto con métricas de ventanas originales, avisos por categoría, interpretación de cambios, cobertura de tempo y dos ejercicios manuales por tramo. Perfiles techno/tech house y objetivo del DJ; sin evaluación artística.
+- Filtros, salto, revisión, escucha acotada, A/B e informe TXT local en navegador y CLI. [Guía](docs/MINUTE-COACH.md). No se detectan automáticamente frases, instrumentos o efectos.
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

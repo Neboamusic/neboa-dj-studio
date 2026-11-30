@@ -9,10 +9,10 @@
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.6.1--beta.1-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.7.0--beta.1-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.6.1-beta.1) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.7.0-beta.1) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
@@ -48,6 +48,16 @@ These ranges are **starting settings, not genre definitions**. The DJ chooses th
 
 **[Coaching method and contributing rules](docs/COACHING-PROFILES.md) · [Synthetic benchmark](docs/BENCHMARKS.md) · [Open issues](https://github.com/Neboamusic/neboa-dj-studio/issues) · [Contribution guide](CONTRIBUTING.md)**
 
+## Minute Coach — a listening plan for every minute
+
+Review each minute of your set, not just automatically flagged changes. The coach combines original 20-second measurements, timestamped observations, genre-aware advice and two manual exercises per minute, including minutes without flags. Select a minute, listen to it, prepare an A/B loop, mark it reviewed and export the complete local text report. For longer recordings, the FFmpeg CLI offers the same minute report.
+
+<a href="docs/screenshots/v070/minute-coach-house.jpg"><img src="docs/screenshots/v070/minute-coach-house.jpg" alt="Real minute-by-minute tech house coaching workspace with two-minute synthetic demo, measured ranges, listening exercise and review status" width="1150"></a>
+
+*Actual synthetic 128 BPM signal; declared tech house practice profile, not a real DJ performance.*
+
+**[Minute Coach guide](docs/MINUTE-COACH.md) · [Open the app](https://neboamusic.github.io/neboa-dj-studio/session-coach.html#minuteSection)**
+
 ## Track Map — review your actual mix decisions
 
 Mark the entries you checked by ear, or import a timestamped TSV. Link those declared track labels to measured master-audio windows without pretending the app recognizes tracks. The inspector separates original track BPM/Camelot metadata from measured changes around the marker, suggests a genre-specific practice exercise, and prepares an A/B listening range. Save the private map separately from the standard analysis report and model brief.
@@ -62,7 +72,7 @@ Mark the entries you checked by ear, or import a timestamped TSV. Link those dec
 
 | Tool | What it does | Why use it |
 | --- | --- | --- |
-| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Get genre- and slot-aware advice, annotate track entries, inspect declared harmonic context, practice A/B ranges and compare sessions. |
+| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Review every minute with genre-aware coaching, annotate track entries, prepare A/B practice ranges and compare recordings. |
 | **Library & Set Planner** | Imports official Rekordbox XML, CSV/TSV or portable JSON; suggests Camelot/BPM/available-energy ordering. | Build a coherent set without surrendering the final musical decision. Undo or redo up to 30 ordering changes. |
 | **Mix Coach & Cue Lab** | Reviews harmonic compatibility and tempo changes, reads exported cues and suggests practice ideas. | Prepare transitions, entry points and phrasing experiments before rehearsing. |
 | **USB / PEN Inspector** | Inspects a manually selected folder, identifies library-file presence, compares audio names and reads supported ID3/FLAC tags. | Find missing tracks, ambiguous versions and metadata problems before a gig. No binary DJ database writes. |
@@ -111,7 +121,7 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 
-**Documentation:** [Track Map](docs/TRACK-MAP.md) · [Coaching profiles](docs/COACHING-PROFILES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+**Documentation:** [Minute Coach](docs/MINUTE-COACH.md) · [Track Map](docs/TRACK-MAP.md) · [Coaching profiles](docs/COACHING-PROFILES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 ---
 
@@ -125,6 +135,7 @@ La biblioteca, USB, Camelot y Mix Coach funcionan abriendo `index.html`, sin cue
 
 ## Funciones disponibles
 
+- **Minute Coach:** revisión de cada minuto, con rangos de métricas, avisos con evidencia, dos ejercicios manuales por tramo, escucha acotada, seguimiento y exportación de informe en texto. [Guía](docs/MINUTE-COACH.md).
 - **Track Map:** marca las entradas de pistas, importa TSV con tiempos, consulta metadatos declarados y ventanas medidas alrededor del relevo. Exportación privada separada. No detecta identidades ni escribe Rekordbox. [Guía](docs/TRACK-MAP.md).
 - **Session Coach:** mentor por reglas para techno y tech house, según estilo declarado, momento del set y objetivo. Analiza una grabación real (no solo una playlist), revisa la curva de energía, tempo estimado, regularidad del pulso y cambios de graves o nivel; practica por intervalos y compara informes. [Abrir herramienta](https://neboamusic.github.io/neboa-dj-studio/session-coach.html). Los resultados son medidas e hipótesis, no una evaluación artística automática.
 
