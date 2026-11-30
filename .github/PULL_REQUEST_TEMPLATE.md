@@ -14,3 +14,10 @@ Describe the problem solved and its impact on DJs. Link the related issue where 
 - [ ] No writes to Rekordbox databases, metadata or original tracks
 - [ ] Consent for creating new audio copies remains explicit
 - [ ] Documentation and accessibility reviewed if UI changes
+
+## Coaching changes (if applicable)
+
+- [ ] `node benchmarks/genre-coach.cjs`
+- [ ] Evidence and DJ-declared genre/context separated; no genre inference from BPM alone
+- [ ] Uncertainty, abstention and musical intent preserved
+- [ ] Both techno and tech house considered; no universal quality score

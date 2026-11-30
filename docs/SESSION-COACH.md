@@ -4,15 +4,17 @@
 
 [Launch Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)
 
-Session Coach is a performance review and deliberate-practice tool. Rather than guessing which mix is artistically better, it helps you find changes in the recorded audio, listen to their context and document what you want to rehearse next.
+Session Coach is a performance review and deliberate-practice tool for techno and tech house DJs. Rather than guessing which mix is artistically better, it helps you find changes in the recorded audio, listen to their context and document what you want to rehearse next.
 
-![Session Coach desktop: audio timeline, measured metrics, review queue and listening inspector](screenshots/beta3/session-coach-desktop.jpg)
+![Session Coach desktop: audio timeline, measured metrics, review queue and listening inspector](screenshots/v060/mentor-techno.jpg)
 
-*Actual browser screenshot of the playable synthetic demo in v0.5.0-beta.3. No personal recordings or mock data are shown; the demo measurements are computed from generated audio.*
+*Actual browser screenshot of the playable synthetic demo in v0.6.0-beta.1. No personal recordings or mock data are shown; the demo measurements are computed from generated audio.*
 
 | Workspace area | How to use it |
 |---|---|
-| Input / session | Select or drag a recording onto the workspace, define the BPM range, and analyze it locally. |
+| Input / session | Choose a declared musical profile, select or drag a recording, edit the BPM search range and analyze locally. |
+| Personal coach | Select the genre, slot and training goal. Read up to three unreviewed measured candidates plus a manual exercise, jump to the corresponding interval or prepare a note. |
+| Phrase Lab | Mark a first beat yourself; enter or confirm tempo and choose 8/16/32/64 bars. Calculate an approximate A/B loop at constant 4/4 tempo. |
 | Metrics | Start with duration, estimated median BPM and RMS; expand the additional measures on mobile. |
 | Timeline | Click or scrub, zoom, switch energy/bass, tempo/pulse and level/peak views, or read the current 20-second measurement window. Set A and B at the cursor to loop any interval of at least one second. |
 | Review queue | Filter by category and pending/reviewed status; page through long lists and choose a candidate for focused listening. |
@@ -20,8 +22,8 @@ Session Coach is a performance review and deliberate-practice tool. Rather than 
 | Practice journal and comparison | Save timestamped, clickable notes and review status; export CSV or compare JSON reports from similar sessions. |
 
 <div align="center">
-  <img src="screenshots/beta3/session-coach-mobile.jpg" alt="Mobile workspace with compact input panel and primary metrics" width="270">
-  <img src="screenshots/beta3/session-coach-mobile-timeline.jpg" alt="Mobile timeline, transport and current-window signal readings" width="270">
+  <img src="screenshots/v060/mentor-mobile.jpg" alt="Mobile workspace with compact input panel and primary metrics" width="270">
+  <img src="screenshots/v060/timeline-mobile.jpg" alt="Mobile timeline, transport and current-window signal readings" width="270">
 </div>
 
 *Responsive controls in a real mobile-sized Chromium viewport. Chrome and Firefox 152 were tested at mobile-sized viewports. Firefox native decoding stalled in the isolated headless test; playback and review with the CLI-generated report were verified. Safari remains untested.*
@@ -31,10 +33,10 @@ Session Coach is a performance review and deliberate-practice tool. Rather than 
 ## Workflow / Flujo
 
 1. Record your DJ set from the mixer or supported recorder. Keep the original.
-2. Select the recording and choose a plausible BPM range (default 130–160; configurable 60–210). Browser limits: 10 s–45 min, 220 MiB, mono/stereo, and a codec supported by the browser. The browser decodes at 16 kHz. For a long set, unsupported codec, or stalled native browser decoder use the CLI. Beta.4 bounds waiting for the selected file/decoder/worker and makes the Cancel control return promptly; native decoding cannot itself be forcibly aborted by Web Audio and the browser may finish or release it internally. Use the same audio file and import the locally generated CLI JSON. This does not install or upload anything.
-3. Review the waveform and energy timeline. The input folds away after processing; choose **Cambiar origen** to reopen settings. Click the waveform or energy graph to seek, use the timeline slider or zoom up to 16×, and select a candidate interval in the review queue. The inspector explains the measured change and proposes a listening exercise. Press **Escuchar intervalo** or turn on **Loop** to practice the selected region. Use **A · Inicio** and **B · Final** to define a custom interval at the cursor; **Limpiar** removes it. Playback uses HTML media events and is approximate, not sample-accurate or beat-synchronized. Mark reviews completed and filter by state. Each row is a 20 s analysis window, not a detected track boundary. Keyboard shortcuts outside form controls: Space = play/pause, left/right arrow = ±5 s.
+2. Select the recording and choose the declared profile (techno preset 130–160, tech house 118–138; configurable 60–210 with at least 10 BPM between bounds). Browser limits: 10 s–45 min, 220 MiB, mono/stereo, and a codec supported by the browser. The browser decodes at 16 kHz. For a long set, unsupported codec, or stalled native browser decoder use the CLI. Beta.4 bounds waiting for the selected file/decoder/worker and makes the Cancel control return promptly; native decoding cannot itself be forcibly aborted by Web Audio and the browser may finish or release it internally. Use the same audio file and import the locally generated CLI JSON. This does not install or upload anything.
+3. Choose warm-up, peak time, closing or practice and one training goal in the Personal Coach. The profile only changes advice; changing it after analysis does not alter DSP findings. See [coaching rules](COACHING-PROFILES.md). Use Phrase Lab to set a manually anchored approximate interval. Then review the waveform and energy timeline. The input folds away after processing; choose **Cambiar origen** to reopen settings. Click the waveform or energy graph to seek, use the timeline slider or zoom up to 16×, and select a candidate interval in the review queue. The inspector explains the measured change and proposes a listening exercise. Press **Escuchar intervalo** or turn on **Loop** to practice the selected region. Use **A · Inicio** and **B · Final** to define a custom interval at the cursor; **Limpiar** removes it. Playback uses HTML media events and is approximate, not sample-accurate or beat-synchronized. Mark reviews completed and filter by state. Each row is a 20 s analysis window, not a detected track boundary. Keyboard shortcuts outside form controls: Space = play/pause, left/right arrow = ±5 s.
 4. Mark two or three transitions and write what you intended. Rehearse the same blend, e.g. 16 vs 32 bars or different low-EQ swaps.
-5. Export the report JSON locally to preserve notes and review progress. The CSV button exports measured windows, listening candidates, completed review flags and practice notes; untrusted formula-like strings are neutralized for spreadsheets. Compare with an earlier report using the same tempo range and similar musical context. Exported JSON contains analysis, optional resampled peak-envelope values (up to 2,400 amplitude bins, not PCM) and bin duration, and user notes, not the audio recording or its original path. From beta.3, both browser and CLI produce a bounded streaming peak envelope. Older reports without peak bins display a clearly labeled RMS envelope. Reports identify synthetic demo/recording and browser/FFmpeg engine when known; old reports remain compatible. Comparison warns when source, engine or DSP revision differs. Beta.5 reports identify `pulse-modulation-v2`; earlier reports remain importable, but re-analyze both recordings before comparing tempo/regularity across revisions. Never publish reports without checking personal notes.
+5. Export the report JSON locally to preserve notes and review progress. The CSV button exports measured windows, listening candidates, completed review flags and practice notes; untrusted formula-like strings are neutralized for spreadsheets. Compare with an earlier report using the same tempo range and similar musical context. Exported JSON contains analysis, optional resampled peak-envelope values (up to 2,400 amplitude bins, not PCM) and bin duration, and user notes, not the audio recording or its original path. From beta.3, both browser and CLI produce a bounded streaming peak envelope. Older reports without peak bins display a clearly labeled RMS envelope. Reports identify synthetic demo/recording and browser/FFmpeg engine when known; old reports remain compatible. Comparison warns when source, engine or DSP revision differs. Beta.5 reports identify `pulse-modulation-v2`; earlier reports remain importable, but re-analyze both recordings before comparing tempo/regularity across revisions. Reports include the declared context and mentor revision. The local coaching brief deliberately excludes free-text notes, filenames, original paths and arbitrary imported finding text; review the numeric context before voluntarily sharing it. Never publish reports without checking personal notes.
 
 For long recordings: select the original audio in the page first, then import the CLI JSON. If the durations agree within two seconds, the app retains the player so you can jump to an interval. **Duration agreement is not identity verification**: you must select the same recording.
 
@@ -43,7 +45,8 @@ For long recordings: select the original audio in the page first, then import th
 Requires Node.js (20+) and FFmpeg on PATH, installed separately. No npm dependencies.
 
 ```bash
-node session-coach-cli.js "/path/to/recorded-set.wav" 130 160 > session-report.json
+node session-coach-cli.js "/path/to/recorded-set.wav" --profile techno --slot peak --goal bass > session-report.json
+node session-coach-cli.js "/path/to/recorded-set.wav" 120 135 --profile tech-house --slot warmup --goal flow > session-report-house.json
 ```
 
 Choose the output path yourself; shell redirection creates/replaces that JSON, not the recording. Do not direct it to your source file. The CLI uses FFmpeg to decode one audio stream into interleaved stereo float PCM at 16 kHz and processes it incrementally. It restricts protocols to local file/pipe and restricts demuxers to common audio/video containers, excluding network playlists. The same shared DSP produces a bounded peak envelope, starting at 0.1 s per bin and merging adjacent bins as necessary for long recordings, plus the 20 s timeline. No temporary audio or normalizing is performed. Original remains read-only. Check return status before importing the report. The CLI supports up to 24 hours. Browser and FFmpeg resampling/channel-conversion can differ (especially mono); compare reports produced by the same mode whenever possible.
@@ -65,6 +68,7 @@ Heuristic review flags: near-full-scale samples >0.05%; adjacent-window RMS chan
 
 ## Rehearsal ideas
 
+- Tech house: practice bassline handover, preserve groove and leave space for vocal/percussive hooks.
 - Dark/hypnotic techno: preserve deliberate tension and microvariation rather than forcing monotonically increasing energy.
 - Practice beatmatching and phrasing with two known tracks; a master recording cannot separate deck phase, cues, track identity, EQ knob positions, harmony or exact transitions.
 - Record alternate versions of the same transition. Use listening notes and repeated measurements; do not optimize a single number.
@@ -78,4 +82,4 @@ Development: `node --test tests/session-coach.test.js` and `node --check session
 
 ## Future scope, not implemented
 
-Optional official Rekordbox playlist/history imports, separate deck signals, phrase/downbeat alignment, transition detection validated on annotated sessions, harmonic compatibility from source tracks, and original-resolution LUFS/true peak for the complete recording. These require additional data and evaluation; this beta deliberately does not claim them.
+Optional local LLM adapter, official Rekordbox playlist/history imports into Session Coach, separate deck signals, automatic phrase/downbeat alignment, transition detection validated on annotated sessions, harmonic compatibility from source tracks, and original-resolution LUFS/true peak for the complete recording. These require additional data and evaluation; this beta deliberately does not claim them.

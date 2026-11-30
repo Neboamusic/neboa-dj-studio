@@ -1,5 +1,14 @@
 # DJ Studio by NEBØA — Cambios
 
+## v0.6.0-beta.1 · Genre Coach · 30 noviembre 2026
+
+- Especialización inicial en techno y tech house: presets BPM editables, cuatro contextos del set y cinco objetivos de práctica. No clasifica género desde audio.
+- Mentor explicable: prioriza candidatos medidos pendientes, ejercicios diferenciados, verificación de escucha y una tarea manual de desarrollo artístico.
+- Phrase Lab: rangos aproximados de 8/16/32/64 compases desde primer tiempo marcado por el DJ; no detección automática ni cuantización.
+- Informe JSON con contexto y revisión de mentor; brief de texto para uso voluntario con un modelo local elegido por el DJ, sin llamadas a modelos ni datos personales de texto libre.
+- CLI con perfiles, contexto y objetivos; benchmark reproducible de señales sintéticas, playlist ficticia tech house, documentación pública, formulario de feedback y backlog de colaboración.
+- Capturas reales de los dos perfiles y móvil; se preservan privacidad, licencia MIT y umbrales DSP de 0.5.0-beta.5.
+
 ## v0.5.0-beta.5 · Tempo confidence · 30 noviembre 2026
 
 - Corregido un falso positivo reproducible: tono continuo de 110 Hz aparecía como 150 BPM en ventanas consecutivas. Exigir modulación RMS (P90−P10 de bloques de 50 ms ≥1,5 dB) antes de estimar el pulso.

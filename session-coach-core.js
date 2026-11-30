@@ -73,6 +73,108 @@
     for(const m of marks)rows.push(["note",m.second,m.second,"",null,null,null,null,null,null,"",m.note,""]);
     return "\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")+"\r\n";
   }
+
+  // Genre and slot are declared by the DJ, never inferred from BPM or audio.
+  // These are editable search presets and practice heuristics, not genre definitions.
+  const GENRES=Object.freeze({
+    techno:Object.freeze({label:"Techno",minBpm:130,maxBpm:160,bars:32}),
+    "tech-house":Object.freeze({label:"Tech house",minBpm:118,maxBpm:138,bars:16}),
+    neutral:Object.freeze({label:"Sin perfil",minBpm:110,maxBpm:170,bars:16})
+  });
+  const SLOTS=Object.freeze({practice:"Ensayo",warmup:"Warm-up",peak:"Peak time",closing:"Closing"});
+  const GOALS=Object.freeze({flow:"Flujo y narrativa",bass:"Intercambio de graves",rhythm:"Continuidad rítmica",phrasing:"Fraseo y entradas",levels:"Ganancia y nivel"});
+  const own=(obj,key)=>typeof key==="string"&&Object.hasOwn(obj,key);
+  const COACH_REVISION="genre-coach-v1";
+  function coachContext(c={}){
+    if(!c||typeof c!=="object"||Array.isArray(c))throw Error("Invalid coach context.");
+    const genre=c.genre===undefined?"neutral":c.genre,slot=c.slot===undefined?"practice":c.slot,goal=c.goal===undefined?"flow":c.goal;
+    if(!own(GENRES,genre)||!own(SLOTS,slot)||!own(GOALS,goal))throw Error("Invalid coach profile, slot or objective.");
+    return {genre,slot,goal};
+  }
+  function phraseRange(start,bpm,bars,duration){
+    if(!Number.isFinite(start)||start<0||!Number.isFinite(bpm)||bpm<60||bpm>210||![8,16,32,64].includes(bars)||!Number.isFinite(duration)||duration<10)throw Error("Invalid phrase range.");
+    const seconds=bars*4*60/bpm,end=start+seconds;
+    if(end>duration+1e-6)throw Error("No hay espacio suficiente hasta el final de la grabación. Elige un inicio anterior o menos compases.");
+    return {startSec:round(start,3),endSec:round(Math.min(end,duration),3),seconds:round(seconds,3),bars,bpm};
+  }
+  const DRILLS={
+    techno:{
+      energy:["Mantener tensión sin depender del volumen","Ensaya la misma transición dejando que una capa percusiva o textura evolucione durante 16/32 compases. Compara una versión con ganancia fija y otra con el breakdown previsto.","Escucha si se conserva la intención hipnótica y compara el cambio RMS solo cuando buscabas continuidad."],
+      bass:["Separar kick y rumble","Ensaya dos intercambios de graves: uno progresivo en 16 compases y otro al cambio de frase. Evita acumular subgraves por defecto; no reduzcas el master para ocultar el choque.","Escucha definición del kick, continuidad del rumble y cambio de graves en ambas tomas."],
+      tempo:["Mantener el drive","Alinea dos pistas conocidas por oído; comprueba el beatgrid en tu software. Prueba sostener la mezcla durante 32 compases y corregir pequeñas desviaciones manualmente.","Compara estabilidad del pulso estimado y confirma a oído; no atribuyas el cambio a un deck sin señales separadas."],
+      pulse:["Preservar el pulso hipnótico","Repite con menos capas rítmicas simultáneas; introduce hats o percusión gradualmente y escucha si el patrón principal sigue legible.","Compara la regularidad y decide de oído si la polirritmia era intencionada."],
+      level:["Controlar la presión sin saturación","Reduce ganancia de canal antes de sumar capas y verifica el nivel de salida en tu mixer. No persigas un RMS fijo.","Comprueba el pico a resolución original y true peak con un medidor independiente; escucha si había distorsión."]
+    },
+    "tech-house":{
+      energy:["Conservar el groove durante el relevo","Repite el intercambio de pistas en 16 compases, manteniendo el patrón de percusión y preparando los breaks o drops. Prueba no solapar dos cambios de arreglo a la vez.","Escucha si el groove conserva continuidad cuando era tu intención; contrasta el RMS de las dos tomas."],
+      bass:["Relevar bajo y kick con claridad","Prueba intercambiar las líneas de bajo al cambio de frase, dejando un solo bajo dominante. Ensaya una variante con EQ gradual y otra con relevo más corto.","Escucha si el bajo conserva su movimiento y evita enmascarar kick o voz; compara proporción de graves."],
+      tempo:["Sostener el pocket del groove","Alinea dos temas con percusión y swing compatibles. Practica 16 compases por oído, sin confundir el swing deliberado con una pérdida de sincronía.","Compara tempo estimado y escucha la relación entre kick, clap y percusión; confirma el grid en el software DJ."],
+      pulse:["Mantener swing y espacio","Repite la mezcla alternando loops de percusión; deja espacio a la voz o al hook y revisa si los transitorios compiten.","Escucha el pocket y compara la regularidad como contexto, no como puntuación del swing."],
+      level:["Dejar margen para bajo y hooks","Comprueba los trims antes de solapar dos pistas con kicks fuertes o voces. Ensaya una transición con ganancia estable.","Verifica picos a resolución original y true peak de forma independiente, y escucha distorsión o pérdida de claridad."]
+    }
+  };
+  const GENERIC={
+    energy:["Revisar el cambio de energía","Escucha el pasaje y prueba repetirlo con ganancia estable. Decide si el contraste era musicalmente intencionado.","Compara RMS entre tomas de contexto similar y confirma por oído."],
+    bass:["Revisar el intercambio de graves","Prueba un relevo de bajos en 16 compases, primero gradual y luego al cambio de frase.","Escucha continuidad de kick y bajo y compara la proporción de graves."],
+    tempo:["Practicar sincronía","Alinea dos pistas conocidas y comprueba su grid. Repite la transición por oído.","Compara tempo estimado y escucha la alineación; no presupongas la fase de los decks."],
+    pulse:["Revisar la continuidad rítmica","Escucha el pulso y prueba reducir el solapamiento de capas si el cambio no era deliberado.","Confirma por oído; una textura no regular puede ser intencionada."],
+    level:["Comprobar margen de nivel","Reduce ganancia antes de sumar pistas y escucha el intervalo.","Verifica picos originales y true peak con medición independiente."]
+  };
+  const SLOT_TIPS={
+    techno:{practice:"Compara dos tomas de una misma transición.",warmup:"Busca una entrada paciente y espacio para el desarrollo posterior; no hace falta aumentar energía constantemente.",peak:"Conserva presión y continuidad, pero deja respirar el set en los cambios deliberados.",closing:"Ensaya una salida con intención: resolver tensión o sostenerla, sin imponer un descenso lineal."},
+    "tech-house":{practice:"Compara dos tomas del mismo relevo de groove.",warmup:"Prioriza un groove espacioso y guarda los hooks más densos para cuando sean útiles.",peak:"Escucha la relación entre hook, groove y contraste; no encadenes drops por obligación.",closing:"Decide cómo resolver el groove y la última frase; el final puede conservar o reducir energía."},
+    neutral:{practice:"Compara dos tomas en el mismo contexto.",warmup:"Deja espacio para el desarrollo de la sesión.",peak:"Usa contraste con intención; no persigas volumen.",closing:"Define una salida coherente con la intención musical."}
+  };
+  const GOAL_ORDER={flow:["energy","bass","pulse","tempo"],bass:["bass","energy","pulse","tempo"],rhythm:["pulse","tempo","bass","energy"],phrasing:["energy","tempo","pulse","bass"],levels:["level","energy","bass","pulse","tempo"]};
+  function findingAdvice(f,context={}){
+    const c=coachContext(context),d=own(GENERIC,f.kind)?(DRILLS[c.genre]||GENERIC)[f.kind]:GENERIC.energy;
+    return {title:d[0],exercise:d[1],check:d[2],context:SLOT_TIPS[c.genre][c.slot]};
+  }
+  function buildCoachPlan(report,context={},reviewed=[]){
+    const c=coachContext(context),checked=new Set(reviewed),order=GOAL_ORDER[c.goal];
+    const rank=k=>k==="level"?-1:order.includes(k)?order.indexOf(k):99;
+    const items=report.findings.map((f,i)=>({f,i})).filter(({f,i})=>!checked.has(i)&&own(GENERIC,f.kind)&&f.endSec>f.startSec)
+      .sort((a,b)=>rank(a.f.kind)-rank(b.f.kind)||a.f.startSec-b.f.startSec||a.i-b.i);
+    const used=new Set(),tasks=[];
+    for(const {f,i} of items){
+      if(used.has(f.kind))continue;used.add(f.kind);
+      const d=findingAdvice(f,c);
+      tasks.push({type:"measured",findingIndex:i,kind:f.kind,startSec:f.startSec,endSec:f.endSec,evidence:f.detail,...d});
+      if(tasks.length>=3)break;
+    }
+    const genre=c.genre==="techno"?"En techno, prueba mantener una textura durante el relevo y variar una sola capa.":c.genre==="tech-house"?"En tech house, prueba reservar espacio para un hook vocal o percusivo y mantener un bajo dominante.":"Prueba cambiar una sola capa cada vez.";
+    const manual={
+      flow:["Diseña el arco de tu set",genre+" Marca de oído una entrada, un momento de tensión y una resolución. No hay un arco obligatorio.","Vuelve a escuchar la selección sin mirar los medidores y anota si la narrativa responde a tu intención."],
+      bass:["Compara dos relevos de bajos",genre+" Elige manualmente dos pistas y graba las variantes de EQ.","Compara claridad y proporción de graves sin asumir que una cifra más alta es mejor."],
+      rhythm:["Ensaya continuidad por oído","Elige dos pistas con grid verificado. Practica 16 y 32 compases, con y sin corrección manual.","Graba ambas tomas; escucha transitorios y usa señales separadas si quieres evaluar fase."],
+      phrasing:["Entrena el cambio de frase","Identifica manualmente el primer tiempo de una frase y ensaya entradas de 8, 16 o 32 compases. "+genre,"Confirma las entradas de oído. Los rangos calculados son aproximados, no detecciones de downbeat."],
+      levels:["Comprueba ganancia y headroom","Graba una mezcla con trims estables y evita sumar ganancias innecesarias.","Verifica el true peak original en un medidor independiente; no uses RMS como objetivo universal."]
+    }[c.goal];
+    tasks.push({type:"manual",kind:c.goal,title:manual[0],exercise:manual[1],check:manual[2],context:SLOT_TIPS[c.genre][c.slot]});
+    return {revision:COACH_REVISION,context:c,tasks,remaining:items.length,limitations:"Consejos por reglas, no IA generativa. Perfil y momento declarados; mediciones de 20 s no identifican decks, frases exactas ni calidad artística."};
+  }
+  function coachBrief(report,context={},reviewed=[]){
+    const plan=buildCoachPlan(report,context,reviewed),c=plan.context,lines=[
+      "NEBOA DJ Studio / local coaching brief", "Source: "+(report.sourceMode==="synthetic"?"synthetic demo":report.sourceMode==="recording"?"recording (user-declared/imported)":"unknown"),
+      "Genre (DJ-selected): "+GENRES[c.genre].label,"Slot: "+SLOTS[c.slot],"Goal: "+GOALS[c.goal],"DSP revision: "+(report.analysisRevision||"unknown"),
+      "Duration: "+report.durationSec+" s; BPM estimate: "+(report.summary.bpm??"unknown")+"; coverage: "+(report.summary.tempoCoveragePct??"unknown")+"%; RMS: "+report.summary.rmsDbfs+" dBFS",
+      "Coach method: "+plan.revision+". No audio, names, personal notes or paths are included by default.",
+      "Task: act as a constructive DJ practice mentor. Treat the following measurements as review hypotheses; ask about musical intent. Do not invent track IDs, decks, EQ settings, beat phase, key or exact phrase boundaries. Suggest practice and a listening check; never grade artistic quality."
+    ];
+    for(const t of plan.tasks){
+      // Do not export arbitrary strings from imported reports, notes or filenames.
+      // Only fixed advice and bounded numeric evidence leave in this brief.
+      if(t.type==="measured"){
+        lines.push("","REVIEW CANDIDATE "+t.kind+" "+t.startSec+"–"+t.endSec+" s");
+        const windows=report.timeline.filter(w=>w.startSec<t.endSec&&w.endSec>t.startSec);
+        const selected=windows.length<=3?windows:[windows[0],windows[Math.floor(windows.length/2)],windows.at(-1)];
+        for(const w of selected)lines.push("Window "+w.startSec+"–"+w.endSec+" s: RMS "+w.rmsDbfs+" dBFS; bass "+(w.lowBandRatio===null?"unknown":round(w.lowBandRatio*100,1)+"%")+"; BPM "+(w.bpm??"unknown")+"; pulse "+(w.regularity??"unknown")+"; sample peak "+w.samplePeakDbfs+" dBFS");
+      }else lines.push("","MANUAL PRACTICE (not an automatic detection)");
+      lines.push(t.title,t.exercise,"Check: "+t.check,t.context);
+    }
+    lines.push("",plan.limitations,"Only share this text with an external model if you intend to; the application sends nothing.");
+    return lines.join("\n")+"\n";
+  }
   class Analyzer {
     constructor(opts={}){
       this.opts=settings(opts);this.envelope=new PeakEnvelope();this.count=0;this.ssL=0;this.ssR=0;this.peak=0;this.near=0;this.lowL=0;this.lowR=0;
@@ -156,5 +258,5 @@
         timeline:this.timeline,...this.envelope.finish(),findings,exercises,limitations:["El máster mezclado no demuestra la fase entre decks, límites exactos de transición, ajustes EQ ni respuesta del público.","RMS y pico de muestra se miden tras remuestrear a 16 kHz: no son LUFS, pico a resolución original ni true peak.","El tempo se estima dentro del rango elegido; el silencio, la modulación insuficiente y la ambigüedad pueden producir resultados desconocidos.","Los avisos son hipótesis para escuchar, no una nota de calidad. Cambios deliberados de energía, textura y tempo son legítimos."]};
     }
   }
-  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV};
+  return {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,pulse,practiceCSV,GENRES,SLOTS,GOALS,COACH_REVISION,coachContext,phraseRange,findingAdvice,buildCoachPlan,coachBrief};
 });

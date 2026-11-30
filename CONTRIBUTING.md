@@ -37,3 +37,7 @@ DJ Studio is independent of Rekordbox, AlphaTheta, Pioneer DJ and other DJ softw
 ## License
 
 By contributing, you agree your code contribution can be distributed under the repository's MIT License. Ensure you have the right to contribute code and assets.
+
+## Techno & tech house coaching
+
+See [coaching profiles](docs/COACHING-PROFILES.md), [community roadmap](docs/ROADMAP-CONTRIBUTORS.md) and [benchmarks](docs/BENCHMARKS.md). Run `node benchmarks/genre-coach.cjs` before changing the DSP or coach. Separate measured evidence, DJ-declared context and manual artistic suggestions; never introduce universal genre rules or unsupported accuracy claims. Use the coaching feedback issue form and provide synthetic reproducers, not licensed recordings. English UI translations and independent accessibility/audio validation are particularly welcome.

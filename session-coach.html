@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self'; style-src 'self'; media-src blob:; worker-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Session Coach — NEBØA DJ Studio</title>
-  <meta name="description" content="Analiza y practica tus sesiones DJ en privado: pulso, energía, graves, niveles y ejercicios. Open source.">
+  <meta name="description" content="Entrenador open source de techno y tech house: analiza sesiones localmente, revisa mezclas y practica con consejos explicables.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Session Coach by NEBØA">
-  <meta property="og:description" content="Review your recorded DJ set, listen to changes in the signal, practise specific passages and compare sessions. No upload or account.">
-  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/beta3/session-coach-desktop.jpg">
-  <meta property="og:image:alt" content="Session Coach real interface with synthetic demo waveform and review inspector">
+  <meta property="og:description" content="Open-source local-first coaching for techno and tech house DJs. Review measured audio, practise phrases, build your groove and compare sessions. No upload or account.">
+  <meta property="og:image" content="https://neboamusic.github.io/neboa-dj-studio/docs/screenshots/v060/mentor-techno.jpg">
+  <meta property="og:image:alt" content="Session Coach real techno mentor interface, measured synthetic demo and training plan">
   <meta property="og:url" content="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
@@ -30,8 +30,9 @@
     <nav aria-label="Espacio de trabajo">
       <a class="nav-current" href="#workspace" aria-label="Session Coach" aria-current="page"><span>◉</span> Session Coach <i>01</i></a>
       <a href="#timelineSection" aria-label="Timeline"><span>⌁</span> Timeline <i>02</i></a>
-      <a href="#practiceSection" aria-label="Práctica"><span>◎</span> Práctica <i>03</i></a>
-      <a href="#compareSection" aria-label="Comparar"><span>↗</span> Comparar <i>04</i></a>
+      <a href="#mentorSection" aria-label="Mentor"><span>◎</span> Mentor <i>03</i></a>
+      <a href="#practiceSection" aria-label="Práctica"><span>◎</span> Práctica <i>04</i></a>
+      <a href="#compareSection" aria-label="Comparar"><span>↗</span> Comparar <i>05</i></a>
     </nav>
     <div class="nav-caption">HERRAMIENTAS</div>
     <nav aria-label="Herramientas de DJ Studio">
@@ -42,9 +43,9 @@
     <div class="nav-bottom"><div class="local-dot"></div><div><b>LOCAL MODE</b><small>Tu música no sale de aquí.</small></div></div>
   </aside>
   <main id="workspace" class="studio-main">
-    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.5.0 B5</div></header>
+    <header class="studio-top"><div class="top-breadcrumb">DJ STUDIO <span>/</span> SESSION COACH</div><div class="top-meta"><span class="live-dot"></span> LOCAL ENGINE <span class="top-divider"></span> BETA 0.6.0 B1</div></header>
     <section class="intro">
-      <div><div class="eyebrow"><span class="eyeline"></span> PERFORMANCE LAB / 01</div><h1>Session <em>Coach.</em></h1><p>Convierte tu sesión grabada en un plan de práctica: escucha, revisa y repite tus mezclas.</p></div>
+      <div><div class="eyebrow"><span class="eyeline"></span> TECHNO + TECH HOUSE / PERFORMANCE LAB</div><h1>Session <em>Coach.</em></h1><p>Entrena tu identidad sonora. Analiza una sesión de techno o tech house y convierte las mediciones en ejercicios concretos.</p></div>
       <div class="intro-actions"><label class="button secondary import-button">Importar informe<input id="reportFile" type="file" accept=".json,application/json"></label><button class="button primary" id="exportReport" disabled>Exportar JSON <span>↗</span></button><button class="button secondary" id="exportPracticeCSV" disabled>CSV de práctica <span>↗</span></button></div>
     </section>
     <section id="sourcePanel" class="source-panel" aria-label="Origen de la sesión">
@@ -55,6 +56,7 @@
         <div class="drop-copy"><div class="eyebrow">01 / INPUT SIGNAL</div><h2 id="inputTitle">Abre tu grabación</h2><p id="fileName">Arrastra un audio o selecciónalo desde tu equipo.</p><small>WAV · MP3 · FLAC · M4A / máximo 45 min y 220 MiB · análisis local</small></div>
         <label class="button primary file-button">Elegir audio <span>＋</span><input id="sessionFile" type="file" accept="audio/*,.wav,.mp3,.flac,.aiff,.aif,.m4a,.ogg,.opus"></label>
       </div>
+      <div class="genre-setup"><label for="sourceGenre">PERFIL MUSICAL <select id="sourceGenre"><option value="techno">Techno</option><option value="tech-house">Tech house</option><option value="neutral">Sin perfil</option></select></label><p id="genreHint">Techno · rango de búsqueda inicial 130–160 BPM. Ajustable; no define el género.</p></div>
       <div class="source-controls">
         <div class="tempo-group"><span class="eyebrow">RANGO BPM</span><label><span class="sr-only">BPM mínimo</span><input id="minBpm" type="number" min="60" max="200" value="130"></label><span>—</span><label><span class="sr-only">BPM máximo</span><input id="maxBpm" type="number" min="70" max="210" value="160"></label></div>
         <button id="analyzeSession" class="button primary" disabled>Analizar sesión <span>→</span></button>
@@ -74,7 +76,13 @@
       <div class="result-heading"><div><div class="eyebrow">02 / SESSION INTELLIGENCE</div><h2 id="reportTitle">Análisis de sesión</h2></div><span id="reportMode" class="mode-tag">MEDICIÓN LOCAL</span></div>
       <div id="coachMetrics" class="coach-metrics metrics-collapsed"></div>
       <button id="moreMetrics" class="button secondary compact metrics-toggle" aria-expanded="false" aria-controls="coachMetrics">Más métricas ＋</button>
-      <nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#journalSection">＋ Diario</a><a href="#compareSection">↗ Comparar</a></nav>
+      <nav class="mobile-jumps" aria-label="Ir a una sección del análisis"><a href="#mentorSection">◎ Mentor</a><a href="#timelineSection">⌁ Timeline</a><a href="#practiceSection">◎ Revisar</a><a href="#compareSection">↗ Comparar</a></nav>
+      <section id="mentorSection" class="panel mentor-panel" aria-labelledby="mentorTitle">
+        <header class="panel-head"><div><div class="eyebrow">PERSONAL COACH / EXPLAINABLE RULES</div><h2 id="mentorTitle">Tu plan de entrenamiento</h2></div><button id="exportCoachBrief" class="button secondary compact">Descargar brief local ↗</button></header>
+        <div class="mentor-controls"><label>Estilo declarado<select id="mentorGenre"><option value="techno">Techno</option><option value="tech-house">Tech house</option><option value="neutral">Sin perfil</option></select></label><label>Momento del set<select id="mentorSlot"><option value="practice">Ensayo</option><option value="warmup">Warm-up</option><option value="peak">Peak time</option><option value="closing">Closing</option></select></label><label>Objetivo<select id="mentorGoal"><option value="flow">Flujo y narrativa</option><option value="bass">Intercambio de graves</option><option value="rhythm">Continuidad rítmica</option><option value="phrasing">Fraseo y entradas</option><option value="levels">Ganancia y nivel</option></select></label></div>
+        <p id="mentorContext" class="panel-note"></p><div id="mentorTasks" class="mentor-tasks"></div>
+        <p class="mentor-foot">Consejos basados en reglas y mediciones, no IA generativa ni evaluación artística. El brief contiene contexto y valores medidos, no audio, nombres de archivo ni notas personales; puedes usarlo voluntariamente con un modelo local. Nada se envía.</p>
+      </section>
       <div class="analysis-workbench"><section id="timelineSection" class="panel timeline-panel" aria-labelledby="timelineTitle">
         <header class="panel-head"><div><div class="eyebrow">SIGNAL VIEW</div><h2 id="timelineTitle">Timeline de sesión</h2></div><div class="chart-toolbar" role="group" aria-label="Zoom temporal"><button class="button compact secondary" id="zoomOut" aria-label="Alejar">−</button><span id="zoomLabel">1×</span><button class="button compact secondary" id="zoomIn" aria-label="Acercar">＋</button><button class="button compact secondary" id="zoomReset">Todo</button></div></header>
         <div class="wave-info"><span id="waveLabel">FORMA DE ONDA · AMPLITUD</span><span id="cursorTime">00:00</span></div>
@@ -90,6 +98,9 @@
           <div class="range-actions"><button class="button compact secondary" id="setLoopIn" aria-label="Fijar inicio de bucle en cursor">A · Inicio</button><button class="button compact secondary" id="setLoopOut" aria-label="Fijar final de bucle en cursor">B · Final</button><button class="button compact secondary" id="clearLoop">Limpiar</button></div>
           <p id="rangeHint">Elige un aviso o sitúa el cursor y fija A y B para ensayar cualquier tramo.</p>
         </div>
+        <details class="phrase-lab"><summary>Phrase Lab · Ensaya compases desde el cursor</summary><p>Marca de oído el primer tiempo. Elige un BPM verificado o utiliza la estimación de la ventana como punto de partida; no detectamos el downbeat ni el fraseo real.</p>
+          <div class="phrase-controls"><label>Inicio (s)<input id="phraseStart" type="number" min="0" step=".1" value="0"></label><label>BPM<input id="phraseBpm" type="number" min="60" max="210" step=".1" placeholder="BPM"></label><label>Compases (4/4)<select id="phraseBars"><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64">64</option></select></label><button id="phraseUseCursor" class="button secondary compact">Usar cursor</button><button id="phraseApply" class="button primary compact">Crear A/B</button></div><p id="phraseStatus" role="status" aria-live="polite">Duración aproximada a tempo constante.</p>
+        </details>
         <div class="signal-tabs" role="group" aria-label="Medidas de la gráfica"><button id="chartEnergy" class="button compact secondary" aria-pressed="true">Energía / graves</button><button id="chartTempo" class="button compact secondary" aria-pressed="false">Tempo / pulso</button><button id="chartLevels" class="button compact secondary" aria-pressed="false">Nivel / picos</button></div>
         <div class="chart-wrap"><canvas id="energyChart" width="1000" height="210" role="img" aria-label="Evolución RMS y proporción de graves; tabla de datos disponible."></canvas></div>
         <div id="cursorReadout" class="cursor-readout" aria-label="Medidas de la ventana actual"></div><div class="chart-legend"><span><i class="legend-rms"></i> <span id="legendPrimary">Energía RMS</span></span><span><i class="legend-low"></i> <span id="legendSecondary">Graves</span></span><span><i class="legend-review"></i> Revisar</span><span class="legend-note">Ventanas de 20 s · clic para navegar</span></div>

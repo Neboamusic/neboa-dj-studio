@@ -68,6 +68,18 @@ const server=http.createServer((req,res)=>{
     assert.equal(demo.metrics,9);assert.equal(demo.rows,4);assert.ok(demo.findings>=1);
     await until("!document.getElementById('playPause').disabled");
     await checkLayout("analyzed");await capture("analyzed-desktop");
+    assert.equal(await evaluate("document.getElementById('mentorGenre').value"),"techno");
+    assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Mantener tensión')"));
+    await evaluate("document.getElementById('mentorGenre').value='tech-house';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorSlot').value='warmup';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));document.getElementById('mentorGoal').value='phrasing';document.getElementById('mentorGoal').dispatchEvent(new Event('change'))");
+    assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Conservar el groove')&&document.getElementById('mentorTasks').textContent.includes('Entrena el cambio de frase')"));
+    assert.deepEqual(await evaluate("[Number(document.getElementById('minBpm').value),Number(document.getElementById('maxBpm').value)]"),[130,160]);
+    const brief=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportCoachBrief').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return await saved.text()})()");
+    assert.ok(brief.includes("Tech house")&&brief.includes("REVIEW CANDIDATE")&&brief.includes("Window "));
+    await evaluate("document.getElementById('phraseStart').value=5;document.getElementById('phraseBpm').value=128;document.getElementById('phraseBars').value=16;document.getElementById('phraseApply').click()");
+    assert.ok(await evaluate("document.getElementById('rangeLabel').textContent.includes('30.0 s')&&document.getElementById('phraseStatus').textContent.includes('30.00 s')"));
+    await evaluate("document.getElementById('phraseStart').value=79;document.getElementById('phraseApply').click()");
+    assert.ok(await evaluate("document.getElementById('phraseStatus').textContent.includes('No hay espacio')"));
+    await evaluate("document.getElementById('mentorGenre').value='techno';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorSlot').value='practice';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));document.getElementById('mentorGoal').value='flow';document.getElementById('mentorGoal').dispatchEvent(new Event('change'))");
     assert.ok(await evaluate("document.getElementById('sourceExpanded').hidden"));
     await evaluate("document.getElementById('sourceEdit').click()");
     assert.ok(await evaluate("!document.getElementById('sourceExpanded').hidden"));
@@ -131,20 +143,21 @@ const server=http.createServer((req,res)=>{
     await evaluate("document.getElementById('reviewFilter').value='all';document.getElementById('reviewFilter').dispatchEvent(new Event('change'))");
     const csv=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportPracticeCSV').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return await saved.text()})()");
     assert.ok(csv.includes('reviewed')&&csv.includes('yes')&&csv.includes('window'));
+    assert.equal(await evaluate("document.querySelectorAll('.mentor-task:not(.manual)').length"),0);
     // Verify marks and JSON export contents without saving to disk.
     await evaluate("document.getElementById('markSecond').value=25;document.getElementById('markNote').value='Ensayo de frase';document.getElementById('addMark').click()");
     assert.equal(await evaluate("document.querySelectorAll('#coachMarks li').length"),1);
     const exported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
     assert.equal(exported.marks[0].note,"Ensayo de frase");
     assert.equal(exported.schema,"neboa-session-coach/1");
-    assert.equal(exported.sourceMode,"synthetic");assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.equal(exported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
+    assert.equal(exported.sourceMode,"synthetic");assert.deepEqual(exported.coachContext,{genre:"techno",slot:"practice",goal:"flow"});assert.equal(exported.waveformBinSec,.1);assert.equal(exported.analysisMode,"browser");assert.equal(exported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(exported.reviewed,[0]);assert.ok(exported.waveform.length>0&&exported.waveform.length<=2400);
     const reportFile=path.join(profile,"demo-report.json");fs.writeFileSync(reportFile,JSON.stringify({...exported,privatePath:"MUST_NOT_EXPORT"}));
     await call("DOM.enable");const doc=await call("DOM.getDocument");
     const setFile=async(selector,files)=>{const q=await call("DOM.querySelector",{nodeId:doc.root.nodeId,selector});await call("DOM.setFileInputFiles",{nodeId:q.nodeId,files});};
     await setFile("#previousReport",[reportFile]);await until("document.querySelectorAll('#coachCompare tbody tr').length===6");
     await setFile("#reportFile",[reportFile]);await until("document.getElementById('sessionStatus').textContent.includes('Informe importado')");
     const imported=await evaluate("(async()=>{let saved;const old=URL.createObjectURL,click=HTMLAnchorElement.prototype.click;URL.createObjectURL=b=>{saved=b;return 'blob:test'};HTMLAnchorElement.prototype.click=()=>{};document.getElementById('exportReport').click();URL.createObjectURL=old;HTMLAnchorElement.prototype.click=click;return JSON.parse(await saved.text())})()");
-    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
+    assert.equal(imported.privatePath,undefined);assert.equal(imported.marks.length,1);assert.deepEqual(imported.reviewed,[0]);assert.deepEqual(imported.coachContext,exported.coachContext);assert.equal(imported.analysisRevision,"pulse-modulation-v2");assert.deepEqual(imported.waveform,exported.waveform);
     await setFile("#sessionFile",[wav]);await until("Number.isFinite(document.getElementById('sessionAudio').duration)");
     await evaluate("window.__originalDecode=OfflineAudioContext.prototype.decodeAudioData;OfflineAudioContext.prototype.decodeAudioData=()=>new Promise(()=>{});document.getElementById('analyzeSession').click()");
     await until("document.getElementById('sessionStatus').textContent.includes('Decodificando')");
@@ -157,9 +170,25 @@ const server=http.createServer((req,res)=>{
     const audio=await evaluate("({duration:document.getElementById('sessionAudio').duration,rows:document.querySelectorAll('#windowRows tr').length,metrics:document.querySelectorAll('.coach-metric').length,worker:performance.getEntriesByName(new URL('session-coach-worker.js',location.href).href).length})");
     assert.ok(Math.abs(audio.duration-21)<.01);assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
     assert.ok(audio.worker>=1,"worker not fetched");
+    assert.equal(await evaluate("document.getElementById('mentorGenre').value"),"techno");
+    // Run a distinct synthetic Tech House demo with its search preset.
+    await evaluate("document.getElementById('sourceEdit').click();document.getElementById('sourceGenre').value='tech-house';document.getElementById('sourceGenre').dispatchEvent(new Event('change'))");
+    assert.deepEqual(await evaluate("[Number(document.getElementById('minBpm').value),Number(document.getElementById('maxBpm').value)]"),[118,138]);
+    await evaluate("document.getElementById('demoSession').click()");
+    await until("!document.getElementById('coachResults').hidden&&document.getElementById('sessionStatus').textContent.includes('Demo sintética')");
+    const house=await evaluate("({genre:document.getElementById('mentorGenre').value,bpm:Number(document.querySelectorAll('.coach-metric strong')[1].textContent),coach:document.getElementById('mentorTasks').textContent})");
+    assert.equal(house.genre,"tech-house");assert.ok(Math.abs(house.bpm-128)<1.5);assert.ok(house.coach.includes("groove"));
+    if(process.env.NEBOA_SCREENSHOT_DIR){
+      await call("Emulation.setDeviceMetricsOverride",{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
+      await evaluate("document.getElementById('mentorSlot').value='warmup';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));document.getElementById('mentorSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("mentor-tech-house");
+      await evaluate("document.getElementById('sourceEdit').click();document.getElementById('sourceGenre').value='techno';document.getElementById('sourceGenre').dispatchEvent(new Event('change'));document.getElementById('demoSession').click()");
+      await until("!document.getElementById('coachResults').hidden&&document.getElementById('sessionStatus').textContent.includes('Demo sintética')");
+      await evaluate("document.getElementById('mentorSlot').value='peak';document.getElementById('mentorSlot').dispatchEvent(new Event('change'));window.scrollTo({top:0,behavior:'instant'})");await wait(150);await capture("mentor-techno");
+      await call("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:false});await evaluate("document.getElementById('mentorSection').scrollIntoView({block:'start',behavior:'instant'})");await wait(150);await capture("mentor-mobile");
+    }
     assert.deepEqual(errors,[]);
     const remote=requests.filter(u=>!u.startsWith("blob:")&&!u.startsWith("data:")&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);
-    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true}));
+    console.log(JSON.stringify({browser:"Chrome headless",demo,actualSyntheticWav:audio,markExport:true,compare:true,importSanitized:true,externalRequests:remote.length,jsExceptions:errors.length,layout,zoom:true,seek:true,playback:true,loop:true,filter:true,waveform:true,compactSource:true,mobileMetricToggle:true,keyboardSeek:true,manualAB:true,reviewProgress:true,chartModes:true,csv:true,stalledDecodeCancellation:true,decoderTimeout:true,genreMentor:true,techHouseDemoBpm:house.bpm,phraseLab:true,localBrief:true}));
   }finally{if(ws)ws.close();chrome.kill();await new Promise(r=>server.close(r));await wait(500);fs.rmSync(profile,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;server.close();});

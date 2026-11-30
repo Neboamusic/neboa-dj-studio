@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const {spawnSync}=require("node:child_process");
-const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV}=require("../session-coach-core.js");
+const {Analyzer,PeakEnvelope,RATE,SCHEMA,ANALYSIS_REVISION,settings,practiceCSV,GENRES,coachContext,phraseRange,buildCoachPlan,coachBrief,findingAdvice}=require("../session-coach-core.js");
 const root=path.resolve(__dirname,"..");
 const read=name=>fs.readFileSync(path.join(root,name),"utf8");
 function synthetic(seconds,profile){
@@ -104,6 +104,9 @@ test("CLI streams real FFmpeg-decoded synthetic WAV without overwriting",async(t
     assert.ok(Math.abs(report.durationSec-41)<.01);assert.equal(report.summary.bpm,null);assert.ok(report.timeline.every(w=>w.bpm===null));assert.equal(report.analysisRevision,ANALYSIS_REVISION);assert.equal(report.analysisMode,"ffmpeg");assert.equal(report.sourceMode,"recording");assert.equal(report.waveform.length,410);assert.equal(report.waveformBinSec,.1);assert.ok(Math.max(...report.waveform)>0);
     assert.deepEqual(fs.readFileSync(file),before);
     assert.ok(!out.stdout.includes(dir));
+    const themed=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),file,"--profile","tech-house","--slot","warmup","--goal","bass"],{encoding:"utf8"});
+    assert.equal(themed.status,0,themed.stderr);const tr=JSON.parse(themed.stdout);
+    assert.deepEqual(tr.settings,{minBpm:118,maxBpm:138});assert.deepEqual(tr.coachContext,{genre:"tech-house",slot:"warmup",goal:"bass"});
     const bad=spawnSync(process.execPath,[path.join(root,"session-coach-cli.js"),path.join(dir,"missing.wav")],{encoding:"utf8"});
     assert.notEqual(bad.status,0);assert.equal(bad.stdout,"");
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -135,4 +138,52 @@ test("CSV exports measured data and review state and neutralizes spreadsheet for
   assert.ok(csv.includes('"\'  +1+1"'));
   assert.ok(csv.includes('"Hello, DJ"'));
   assert.ok(csv.includes('"-12"'));
+});
+
+test("genre context is declared, strict, and presets remain advisory",()=>{
+  assert.deepEqual(coachContext({genre:"tech-house",slot:"warmup",goal:"bass",privatePath:"discard"}),{genre:"tech-house",slot:"warmup",goal:"bass"});
+  for(const genre of ["__proto__","constructor","rap",null]){
+    assert.throws(()=>coachContext({genre}));
+  }
+  assert.throws(()=>coachContext({slot:"unknown"}));assert.throws(()=>coachContext({goal:"unknown"}));
+  assert.equal(GENRES.techno.minBpm,130);assert.equal(GENRES["tech-house"].maxBpm,138);
+});
+test("genre-aware coach cites actual candidate index and never creates measured claims",()=>{
+  const report=synthetic(60,t=>({gain:t<20?.75:.18,bpm:142,frequency:t<40?50:1800}));
+  const techno=buildCoachPlan(report,{genre:"techno",goal:"bass",slot:"peak"});
+  const house=buildCoachPlan(report,{genre:"tech-house",goal:"bass",slot:"warmup"});
+  assert.equal(techno.tasks[0].kind,"bass");assert.equal(house.tasks[0].kind,"bass");
+  assert.notEqual(techno.tasks[0].title,house.tasks[0].title);
+  assert.notEqual(techno.tasks[0].context,house.tasks[0].context);
+  assert.match(techno.tasks[0].title,/rumble/i);assert.match(house.tasks[0].title,/bajo/i);
+  for(const t of techno.tasks.filter(x=>x.type==="measured")){
+    const f=report.findings[t.findingIndex];assert.equal(t.startSec,f.startSec);assert.equal(t.endSec,f.endSec);assert.equal(t.evidence,f.detail);
+  }
+  const done=buildCoachPlan(report,{genre:"techno"},report.findings.map((_,i)=>i));
+  assert.equal(done.tasks.length,1);assert.equal(done.tasks[0].type,"manual");assert.equal(done.remaining,0);
+  assert.equal(buildCoachPlan({...report,findings:[]},{genre:"tech-house"}).tasks[0].type,"manual");
+  assert.ok(findingAdvice({kind:"constructor"},{genre:"techno"}).title);
+});
+test("manual 4/4 phrase range calculates duration without inventing a downbeat",()=>{
+  assert.deepEqual(phraseRange(5,128,16,80),{startSec:5,endSec:35,seconds:30,bars:16,bpm:128});
+  assert.equal(phraseRange(0,144,32,80).seconds,53.333);
+  for(const args of [[50,128,32,80],[0,0,16,80],[0,128,12,80],[-1,128,8,80],[0,NaN,8,80]])assert.throws(()=>phraseRange(...args));
+});
+test("local mentor brief excludes arbitrary imported text, paths, filenames, and notes",()=>{
+  const report=synthetic(40,t=>({gain:t<20?.8:.2,bpm:142,frequency:65}));
+  report.sourceMode="recording";report.filename="private-name.wav";report.marks=[{second:1,note:"SECRET_NOTE"}];
+  report.findings[0].detail="SECRET_DETAIL";report.findings[0].exercise="SECRET_EXERCISE";
+  const brief=coachBrief(report,{genre:"techno",slot:"peak",goal:"flow"});
+  assert.match(brief,/REVIEW CANDIDATE energy/);assert.match(brief,/Window 0/);
+  assert.match(brief,/MANUAL PRACTICE/);assert.ok(!/SECRET_|private-name/.test(brief));
+});
+test("techno and tech house synthetic tempo benchmark across declared presets",()=>{
+  for(const [genre,tempos] of [["techno",[134,142,150]],["tech-house",[122,126,132]]]){
+    for(const bpm of tempos){
+      const a=new Analyzer(GENRES[genre]),samples=new Float32Array(RATE*20);
+      for(let i=0;i<samples.length;i++){const t=i/RATE;samples[i]=.6*Math.exp(-16*((t*bpm/60)%1))*Math.sin(2*Math.PI*62*t);}
+      a.push(samples);const r=a.finish();
+      assert.ok(Math.abs(r.summary.bpm-bpm)<=1.5&&r.summary.bpm!==null,genre+" "+bpm+" "+JSON.stringify(r.summary));
+    }
+  }
 });

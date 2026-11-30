@@ -55,6 +55,11 @@ const server=http.createServer((req,res)=>{
     await until("!document.getElementById('coachResults').hidden && !document.getElementById('playPause').disabled");
     const demo=await evaluate("({metrics:document.querySelectorAll('.coach-metric').length,rows:document.querySelectorAll('#windowRows tr').length,findings:document.querySelectorAll('.coach-finding').length})");
     assert.deepEqual(demo,{metrics:9,rows:4,findings:1});
+    assert.equal(await evaluate("document.getElementById('mentorGenre').value"),"techno");
+    await action("document.getElementById('mentorGenre').value='tech-house';document.getElementById('mentorGenre').dispatchEvent(new Event('change'));document.getElementById('mentorSlot').value='warmup';document.getElementById('mentorSlot').dispatchEvent(new Event('change'))");
+    assert.ok(await evaluate("document.getElementById('mentorTasks').textContent.includes('Conservar el groove')"));
+    await action("document.getElementById('phraseStart').value=5;document.getElementById('phraseBpm').value=128;document.getElementById('phraseBars').value=16;document.getElementById('phraseApply').click()");
+    assert.ok(await evaluate("document.getElementById('phraseStatus').textContent.includes('30.00 s')"));
     const layout=[];
     for(const width of [1440,1024,768,390,320]){
       await call("browsingContext.setViewport",{context,viewport:{width,height:900},devicePixelRatio:1});
@@ -103,7 +108,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(audio.rows,2);assert.equal(audio.metrics,9);
     const remote=requests.filter(u=>/^https?:/.test(u)&&new URL(u).origin!==new URL(base).origin);
     assert.deepEqual(remote,[]);assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({browser:"Firefox "+(session.capabilities?.browserVersion||""),demo,layout,manualAB:true,playback:true,reviewProgress:true,csv:true,chartModes:true,actualSyntheticWav:audio,nativeDecode,cliFallback:nativeDecode!=="passed",externalRequests:remote.length,jsExceptions:errors.length}));
+    console.log(JSON.stringify({browser:"Firefox "+(session.capabilities?.browserVersion||""),demo,layout,manualAB:true,playback:true,reviewProgress:true,csv:true,chartModes:true,genreMentor:true,phraseLab:true,actualSyntheticWav:audio,nativeDecode,cliFallback:nativeDecode!=="passed",externalRequests:remote.length,jsExceptions:errors.length}));
     await call("session.end").catch(()=>{});
   }finally{
     if(ws)ws.close();

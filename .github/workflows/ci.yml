@@ -30,6 +30,7 @@ jobs:
           node --check session-coach-ui.js
           node --check session-coach-cli.js
           node --test tests/*.test.js
+          node benchmarks/genre-coach.cjs
   python-safety:
     runs-on: ubuntu-latest
     timeout-minutes: 10

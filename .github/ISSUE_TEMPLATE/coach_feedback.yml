@@ -1,0 +1,43 @@
+name: Coaching feedback
+description: Help improve the techno and tech house practice coach with a safe reproducible example.
+title: "[Coach]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: "Only share synthetic or anonymized aggregate measurements. Do not attach real DJ mixes, copyrighted music, playlists, credentials, personal notes or library exports."
+  - type: dropdown
+    id: genre
+    attributes:
+      label: Declared genre
+      options:
+        - Techno
+        - Tech house
+        - Neutral / other
+    validations:
+      required: true
+  - type: dropdown
+    id: slot
+    attributes:
+      label: Set context
+      options:
+        - Practice
+        - Warm-up
+        - Peak time
+        - Closing
+    validations:
+      required: true
+  - type: textarea
+    id: candidate
+    attributes:
+      label: Observed measurement and coaching advice
+      description: Describe the candidate without personal or track-identifying information.
+    validations:
+      required: true
+  - type: textarea
+    id: intention
+    attributes:
+      label: Musical intention and suggested improvement
+      description: Was the change intentional? What listening exercise would be more useful?
+    validations:
+      required: true

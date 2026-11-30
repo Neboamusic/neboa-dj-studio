@@ -28,6 +28,12 @@
 - Privacidad local y compatibilidad con informes anteriores; sin dependencias externas nuevas. Capturas reales con audio sintético y pruebas automatizadas.
 - Pendiente: calibración con sesiones reales anotadas, análisis de señales por deck, medición original LUFS/true peak para sesiones completas, prueba física CDJ/XDJ, Safari y decodificación nativa Firefox. En Firefox 152 headless ya se verificó el flujo de práctica con informe CLI, incluida la reproducción del WAV. No declarar precisión artística ni compatibilidad física demostrada.
 
+## 1.3. Genre Coach 0.6.0-beta.1
+
+- Mentor por reglas para techno y tech house con objetivos, contexto, consejos ligados a candidatos y práctica manual. Phrase Lab con inicio declarado, no detección de frases.
+- CLI con perfil, brief local optativo sin integración LLM, benchmark reproducible y documentación para comunidad. Ver [backlog de colaboración](docs/ROADMAP-CONTRIBUTORS.md).
+- Siguen abiertas la detección automática de downbeats/transiciones y su calibración real, contexto de historial Rekordbox documentado, modelo local opcional y traducción de interfaz.
+
 ## 2. Validación física para uso en cabina [PENDIENTE]
 
 - Release beta pública y demo web ya operativas. **PENDIENTE** probar con USB y hardware DJ reales antes de considerar compatibilidad demostrada.

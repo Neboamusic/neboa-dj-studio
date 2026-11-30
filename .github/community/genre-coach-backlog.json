@@ -1,0 +1,37 @@
+[
+  {
+    "title": "Translate Genre Coach UI and practice rules into English",
+    "labels": ["good first issue", "help wanted", "i18n", "ux"],
+    "body": "The current UI and fixed coaching strings are Spanish. Add a language catalog and explicit EN/ES choice, preserving all measurement units, disclaimers, labels, keyboard controls and local-only processing.\n\nAcceptance: translated mentor and Phrase Lab, deterministic locale tests, no network requests, five viewport checks and English documentation. Start with docs/COACHING-PROFILES.md. Do not change DSP thresholds."
+  },
+  {
+    "title": "Improve accessibility of signal charts and Phrase Lab",
+    "labels": ["good first issue", "help wanted", "accessibility", "ux"],
+    "body": "Review keyboard focus, screen-reader announcements for the mentor and A/B controls, contrast and non-canvas access to measured values.\n\nAcceptance: reproducible accessibility findings, semantic controls, reduced-motion support and keyboard QA at 320–1440px. Use generated fixtures only."
+  },
+  {
+    "title": "Research automatic beat/downbeat and phrase candidates with abstention",
+    "labels": ["help wanted", "audio-dsp", "research"],
+    "body": "Phrase Lab currently requires a manually marked first beat. Design an optional detector that reports confidence and can abstain; do not claim exact phrase boundaries from tempo alone.\n\nAcceptance: document algorithm and licenses, synthetic fixtures, manually annotated independent examples, timing errors and false positives by declared techno/tech house context. Preserve the manual fallback."
+  },
+  {
+    "title": "Evaluate transition candidates on annotated DJ recordings",
+    "labels": ["help wanted", "audio-dsp", "research"],
+    "body": "The existing 20-second measurements suggest listening intervals, not exact track transitions. Define and evaluate a candidate detector with uncertainty, time tolerance, precision/recall, false positives and abstentions.\n\nOnly use authorized local recordings and consent; publish synthetic reproductions or reviewed aggregates, never licensed sets. See docs/BENCHMARKS.md."
+  },
+  {
+    "title": "Add documented read-only DJ history alignment to Session Coach",
+    "labels": ["help wanted", "enhancement", "rekordbox"],
+    "body": "Explore official Rekordbox exports or user-declared track/time mappings. Keep metadata separate from mixed-audio inference and explicitly verify format provenance.\n\nAcceptance: fictional examples, import validation, no private paths, no writes to master.db or USB, no invented track identity or exact transition timestamps."
+  },
+  {
+    "title": "Design optional local-model coaching adapter with explicit consent",
+    "labels": ["help wanted", "enhancement", "local-ai"],
+    "body": "Genre Coach already exports a privacy-minimized local text brief; the web app does not call an LLM. Explore an optional local-only model adapter with explicit model selection, no auto-download/upload, no paid API or account, evidence-bound prompts and output validation.\n\nAcceptance: no mandatory dependencies; never infer track, key, deck phase or artistic quality without evidence. Test using deterministic stubs and preserve the rules-only fallback."
+  },
+  {
+    "title": "Validate native Firefox and Safari audio decoding",
+    "labels": ["help wanted", "bug", "browser-qa"],
+    "body": "Chrome native WAV analysis passes. Firefox 152 headless stalled during native decoding on the test Mac; playback and FFmpeg-report import work. Safari remains untested.\n\nAcceptance: reproducible native decoder results with generated WAV/MP3 fixtures, cancellation and timeout regression, responsive checks and documented environment. Do not install dependencies without consent."
+  }
+]

@@ -2,8 +2,9 @@
 "use strict";
 // FFmpeg streams decoded PCM; no temporary audio files, no uploads.
 const {spawn}=require("node:child_process");
-const {Analyzer,RATE}=require("./session-coach-core.js");
-async function analyze(file,settings={}){
+const {Analyzer,RATE,GENRES,COACH_REVISION,coachContext}=require("./session-coach-core.js");
+async function analyze(file,settings={},context={}){
+  context=coachContext(context);
   const analyzer=new Analyzer(settings);
   const stat=await require("node:fs/promises").stat(file);
   if(!stat.isFile())throw Error("Choose a regular local audio file.");
@@ -23,14 +24,24 @@ async function analyze(file,settings={}){
     }
     const code=await done;
     if(code!==0||carry.length)throw Error("FFmpeg failed ("+code+"). "+error);
-    return {...analyzer.finish(),sourceMode:"recording",analysisMode:"ffmpeg"};
+    return {...analyzer.finish(),sourceMode:"recording",analysisMode:"ffmpeg",coachContext:context,coachRevision:COACH_REVISION};
   }catch(e){proc.kill();await done.catch(()=>{});throw e;}
 }
 async function main(){
-  const [file,min,max]=process.argv.slice(2);
-  if(!file||file==="--help"){console.log("Usage: node session-coach-cli.js /path/to/recording [minBpm maxBpm] > report.json\nRequires Node.js and FFmpeg; audio is read only.");return;}
-  if(process.argv.length>5)throw Error("Too many arguments.");
-  const report=await analyze(require("node:path").resolve(file),{minBpm:min??110,maxBpm:max??170});
+  const args=process.argv.slice(2),file=args.shift();
+  if(!file||file==="--help"){console.log("Usage: node session-coach-cli.js /path/to/recording [minBpm maxBpm] [--profile techno|tech-house|neutral] [--slot practice|warmup|peak|closing] [--goal flow|bass|rhythm|phrasing|levels] > report.json\nRequires Node.js and FFmpeg; audio is read only. Genre is DJ-declared, presets are editable.");return;}
+  const values=[],ctx={},fields={"--profile":"genre","--slot":"slot","--goal":"goal"};
+  while(args.length){
+    const arg=args.shift();
+    if(Object.hasOwn(fields,arg)){
+      const key=fields[arg];if(Object.hasOwn(ctx,key)||!args.length)throw Error("Missing or repeated option: "+arg);
+      ctx[key]=args.shift();
+    }else if(/^--/.test(arg))throw Error("Unknown option: "+arg);
+    else values.push(arg);
+  }
+  if(values.length!==0&&values.length!==2)throw Error("Provide both minBpm and maxBpm, or neither.");
+  const context=coachContext(ctx),preset=GENRES[context.genre];
+  const report=await analyze(require("node:path").resolve(file),{minBpm:values[0]??preset.minBpm,maxBpm:values[1]??preset.maxBpm},context);
   process.stdout.write(JSON.stringify(report,null,2)+"\n");
 }
 if(require.main===module)main().catch(e=>{console.error("Session Coach:",e.message);process.exitCode=1;});

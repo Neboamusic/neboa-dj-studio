@@ -3,38 +3,56 @@
 
   # DJ Studio by NEBØA
 
-  **YOUR LIBRARY. YOUR SOUND. YOUR RULES.**
+  **RECORD. ANALYZE. PRACTICE. EVOLVE.**
 
-  <p>Open-source performance analysis, intelligent set preparation and read-only music-library tools for DJs.</p>
+  <p>The open-source, local-first performance coach for techno and tech house DJs.</p>
 
   [![MIT License](https://img.shields.io/badge/License-MIT-9b6dff)](LICENSE)
   [![CI](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Neboamusic/neboa-dj-studio/actions/workflows/ci.yml)
-  ![Version](https://img.shields.io/badge/Release-v0.5.0--beta.5-282336)
+  ![Version](https://img.shields.io/badge/Release-v0.6.0--beta.1-282336)
   ![Privacy](https://img.shields.io/badge/Audio-local%20only-262036)
 
-  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.5.0-beta.5) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
+  **[Analyze a recorded set](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Launch DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Download beta](https://github.com/Neboamusic/neboa-dj-studio/releases/tag/v0.6.0-beta.1) · [Meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html)**
 </div>
 
 ---
 
-## Turn every recorded set into your next practice session.
+## Train your sound, not an algorithm's artistic score.
 
-**NEBØA DJ Studio** is an independent, local-first DJ workstation for preparing, reviewing and refining electronic music sets. Analyze your recorded performance, discover moments worth listening to again, plan harmonic transitions, inspect USB libraries and prepare new loudness-matched audio copies without altering the originals.
+**NEBØA DJ Studio** is an independent, local-first DJ performance coach and preparation workstation, initially focused on **techno and tech house**. Analyze your recorded performance, discover moments worth listening to again, plan harmonic transitions, inspect USB libraries and prepare new loudness-matched audio copies without altering the originals.
 
 Everything is processed on your own device. **No account, cloud audio uploads, subscription or telemetry.** The performance analysis and set-planning tools run in the browser; professional loudness normalization uses an optional local FFmpeg companion.
 
 <div align="center">
   <a href="https://neboamusic.github.io/neboa-dj-studio/session-coach.html">
-    <img src="docs/screenshots/beta3/session-coach-desktop.jpg" alt="Real Session Coach desktop interface: measured synthetic audio waveform, BPM and RMS metrics, synchronized playback timeline, and a selected energy-change review interval with listening advice." width="1200">
+    <img src="docs/screenshots/v060/mentor-techno.jpg" alt="Actual techno mentor workspace showing measured synthetic session, selected peak-time context, concrete listening advice and practice plan." width="1200">
   </a>
-  <p><sub>Session Coach / Performance Lab · Real screenshot of v0.5.0-beta.3 running its synthetic demo. Click to launch the app.</sub></p>
+  <p><sub>Session Coach / Genre Coach · Real screenshot of v0.6.0-beta.1 running its synthetic demo. Click to launch the app.</sub></p>
 </div>
+
+## Two musical profiles, one open coaching engine
+
+| | Techno | Tech house |
+|---|---|---|
+| Practice focus | Tension, drive, texture, controlled layering, kick and rumble | Groove, pocket, percussion, bass handover and space for hooks |
+| Editable BPM search preset | 130–160 | 118–138 |
+| Starting phrase exercise | 32 bars | 16 bars |
+| Context | Practice, warm-up, peak time, closing | Practice, warm-up, peak time, closing |
+
+These ranges are **starting settings, not genre definitions**. The DJ chooses the genre, slot and goal; the software does not infer a genre from BPM or score creative decisions. The rules coach highlights measured review candidates, gives a style-specific exercise and a listening check, and adds a clearly labeled manual practice task.
+
+<div align="center">
+  <a href="docs/screenshots/v060/mentor-tech-house.jpg"><img src="docs/screenshots/v060/mentor-tech-house.jpg" alt="Tech house mentor with warm-up coaching, measured energy change, groove advice and waveform timeline" width="1000"></a>
+  <p><sub>Tech house / warm-up · actual synthetic demonstration at approximately 128 BPM.</sub></p>
+</div>
+
+**[Coaching method and contributing rules](docs/COACHING-PROFILES.md) · [Synthetic benchmark](docs/BENCHMARKS.md) · [Open issues](https://github.com/Neboamusic/neboa-dj-studio/issues) · [Contribution guide](CONTRIBUTING.md)**
 
 ## Six tools. One workflow.
 
 | Tool | What it does | Why use it |
 | --- | --- | --- |
-| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Find listening candidates, set a custom A/B practice loop, mark reviews complete, export CSV/JSON and compare sessions. |
+| **[Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html)** | Measures recorded audio, estimated tempo, pulse regularity, energy, low-band balance and sample peaks. | Get genre- and slot-aware advice, set manual phrase or A/B ranges, review and compare recordings, export CSV/JSON or a local model brief. |
 | **Library & Set Planner** | Imports official Rekordbox XML, CSV/TSV or portable JSON; suggests Camelot/BPM/available-energy ordering. | Build a coherent set without surrendering the final musical decision. Undo or redo up to 30 ordering changes. |
 | **Mix Coach & Cue Lab** | Reviews harmonic compatibility and tempo changes, reads exported cues and suggests practice ideas. | Prepare transitions, entry points and phrasing experiments before rehearsing. |
 | **USB / PEN Inspector** | Inspects a manually selected folder, identifies library-file presence, compares audio names and reads supported ID3/FLAC tags. | Find missing tracks, ambiguous versions and metadata problems before a gig. No binary DJ database writes. |
@@ -46,8 +64,8 @@ Everything is processed on your own device. **No account, cloud audio uploads, s
 Most set-planning tools start with track metadata. Session Coach starts with **what you actually recorded**. It presents measured signal changes as listening candidates rather than inventing a DJ score or claiming to detect every transition. Use it to compare a deliberate breakdown with an unintended energy drop, rehearse a bass exchange, or review the same passage again after changing your technique.
 
 <div align="center">
-  <a href="docs/screenshots/beta3/session-coach-mobile.jpg"><img src="docs/screenshots/beta3/session-coach-mobile.jpg" alt="Session Coach mobile workspace showing source controls, three primary metrics and quick navigation." width="300"></a>
-  <a href="docs/screenshots/beta3/session-coach-mobile-timeline.jpg"><img src="docs/screenshots/beta3/session-coach-mobile-timeline.jpg" alt="Session Coach mobile timeline showing waveform, playback controls, energy and low-band curves, current window metrics and the review queue." width="300"></a>
+  <a href="docs/screenshots/v060/mentor-mobile.jpg"><img src="docs/screenshots/v060/mentor-mobile.jpg" alt="Mobile mentor plan with genre, slot, goal and actionable exercise." width="300"></a>
+  <a href="docs/screenshots/v060/timeline-mobile.jpg"><img src="docs/screenshots/v060/timeline-mobile.jpg" alt="Session Coach mobile timeline showing waveform, playback controls, energy and low-band curves, current window metrics and the review queue." width="300"></a>
   <p><sub>Responsive mobile interface · Real synthetic-demo screenshots, not mockups.</sub></p>
 </div>
 
@@ -65,7 +83,7 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 
    Open <http://127.0.0.1:18766/>. The companion listens only on localhost, and creating an output copy still requires your explicit confirmation.
 
-> **Beta disclaimer:** Not an official AlphaTheta, Pioneer DJ or Rekordbox product. Finding `exportLibrary.db` does not imply reading or validating OneLibrary internals. Official hardware export and real-device testing are still required.
+> **Beta disclaimer:** Interface and coaching text currently Spanish; English documentation and community contributions welcome. Not an official AlphaTheta, Pioneer DJ or Rekordbox product. Finding `exportLibrary.db` does not imply reading or validating OneLibrary internals. Official hardware export and real-device testing are still required.
 
 ## Session Coach — analyze your recorded DJ set
 
@@ -73,23 +91,23 @@ Most set-planning tools start with track metadata. Session Coach starts with **w
 
 **From recording to actionable rehearsal:**
 
-1. **Load** your own mix or select the playable synthetic demo. Choose a plausible tempo range.
+1. **Load** your own mix or select the playable synthetic demo. Choose techno or tech house and edit the tempo search range if needed.
 2. **Analyze** the actual recorded signal. The browser shows a peak envelope and 20-second measurements of RMS, estimated tempo, pulse regularity and low-band energy.
 3. **Listen** to highlighted review intervals. Switch among energy/bass, tempo/pulse and RMS/peak views. Click the timeline, zoom up to 16×, scrub, or set any A/B practice range. Playback loops are approximate, not beat-quantized.
-4. **Practice** with the inspector: compare the measured change to what you intended musically, then save an observation or exercise and mark each listening candidate as reviewed. Filter pending/completed reviews.
-5. **Compare** your locally exported JSON reports in similar musical contexts. Export a JSON report to resume review progress, or CSV for analysis windows, findings and practice notes. Reports contain measured envelopes, not the audio itself.
+4. **Practice** with the rules-based mentor and Phrase Lab. Choose the set context and focus; follow the evidence-linked exercise or calculate an approximate 4/4 phrase interval from a manually verified downbeat. With the inspector, compare the measured change to what you intended musically, then save an observation or exercise and mark each listening candidate as reviewed. Filter pending/completed reviews.
+5. **Compare** your locally exported JSON reports in similar musical contexts. Export a JSON report to resume review progress, or CSV for analysis windows, findings and practice notes. Reports contain measured envelopes, not the audio itself. Download an optional plain-text coaching brief for a model you run yourself; no model is called by the app.
 
 **Limits:** 10 seconds to 45 minutes, up to 220 MiB in the browser. Longer recordings can be processed using the streaming Node + FFmpeg CLI, now with the same bounded waveform envelope as the browser. A mixed stereo master cannot establish deck phase, exact track boundaries, harmonic compatibility or crowd reaction. Review flags are hypotheses, and browser RMS/sample peaks are not LUFS/true peak. Tempo is withheld when 50 ms RMS modulation is insufficient; reports identify the DSP revision and warn when comparing old/new methods. The heuristic is not calibrated on real mixes. Chrome native WAV analysis is tested; Firefox 152 headless passes the review/playback workflow via CLI report import, but native decoding stalled on the test Mac. Cancel or wait for the timeout, generate a JSON report locally with the CLI, select the same recording and import it. Safari and expert validation with real DJ sets remain open.
 
 **The artist behind the software:** **NEBØA is César López**, a Spain-based DJ and electronic music producer previously known as **Cesare il Galo**. His sound follows the darker, hypnotic and experimental edges of techno: purposeful transitions, industrial detail and slow-building tension. DJ Studio is his open-source contribution to DJs who want control of their music and tools. Read the [artist biography in Spanish and English](docs/ARTIST.md) or [meet NEBØA](https://neboamusic.github.io/neboa-dj-studio/artist.html). Professional contact: [info@csarlopez.com](mailto:info@csarlopez.com).
 
-**Documentation:** [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
+**Documentation:** [Coaching profiles](docs/COACHING-PROFILES.md) · [Benchmarks](docs/BENCHMARKS.md) · [Session Coach guide](docs/SESSION-COACH.md) · [Design system](docs/SESSION-COACH-DESIGN.md) · [QA evidence](docs/QA-SESSION-COACH.md) · [Artist](docs/ARTIST.md) · [Architecture & privacy](docs/ARCHITECTURE.md) · [FAQ](docs/FAQ.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Roadmap](ROADMAP-PUBLIC-BETA.md) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE)
 
 ---
 
 ## Guía en español
 
-**Prepara tu set, graba tu sesión y convierte la escucha posterior en ejercicios concretos.** DJ Studio reúne la preparación musical, el análisis de grabaciones y las herramientas de control de biblioteca en una estación de trabajo local. No puntúa tu creatividad ni pretende sustituir la escucha: identifica cambios medidos que pueden ayudarte a revisar tus decisiones.
+**Entrena tu sonido de techno y tech house.** Prepara tu set, graba tu sesión y convierte la escucha posterior en ejercicios concretos. DJ Studio reúne la preparación musical, el análisis de grabaciones y las herramientas de control de biblioteca en una estación de trabajo local. No puntúa tu creatividad ni pretende sustituir la escucha: identifica cambios medidos que pueden ayudarte a revisar tus decisiones.
 
 **[Abrir Session Coach](https://neboamusic.github.io/neboa-dj-studio/session-coach.html) · [Abrir DJ Studio](https://neboamusic.github.io/neboa-dj-studio/) · [Documentación técnica](docs/SESSION-COACH.md)**
 
@@ -97,10 +115,10 @@ La biblioteca, USB, Camelot y Mix Coach funcionan abriendo `index.html`, sin cue
 
 ## Funciones disponibles
 
-- **Session Coach:** analiza una grabación real (no solo una playlist), revisa la curva de energía, tempo estimado, regularidad del pulso y cambios de graves o nivel; practica por intervalos y compara informes. [Abrir herramienta](https://neboamusic.github.io/neboa-dj-studio/session-coach.html). Los resultados son medidas e hipótesis, no una evaluación artística automática.
+- **Session Coach:** mentor por reglas para techno y tech house, según estilo declarado, momento del set y objetivo. Analiza una grabación real (no solo una playlist), revisa la curva de energía, tempo estimado, regularidad del pulso y cambios de graves o nivel; practica por intervalos y compara informes. [Abrir herramienta](https://neboamusic.github.io/neboa-dj-studio/session-coach.html). Los resultados son medidas e hipótesis, no una evaluación artística automática.
 
 - **USB / PEN + Inspector ID3/FLAC**: conecta un pendrive y selecciona su carpeta raíz desde el navegador. Reconoce OneLibrary (`PIONEER/rekordbox/exportLibrary.db`), Device Library clásica (`export.pdb`), cuenta audios, compara tu sesión por nombres y avisa si faltan pistas, hay versiones distintas o archivos ambiguos. No lee ni escribe las bases binarias. Si el USB contiene un XML exportado de Rekordbox, puedes importarlo desde la propia pestaña USB; si no, crear una lista provisional a partir de nombres de audio, con BPM/key/cues desconocidos.
-- Importar **Rekordbox XML** oficial, seleccionar playlists anidadas o abrir CSV/TSV (columnas `artist, title, bpm, key, energy`, también nombres en español) y JSON de la app. Incluye una [playlist ficticia de techno hipnótico (140–145 BPM)](examples/fictional-hypnotic-techno.tsv) para probar el flujo sin música real.
+- Importar **Rekordbox XML** oficial, seleccionar playlists anidadas o abrir CSV/TSV (columnas `artist, title, bpm, key, energy`, también nombres en español) y JSON de la app. Incluye una [playlist ficticia de techno hipnótico (140–145 BPM)](examples/fictional-hypnotic-techno.tsv) y una [playlist ficticia de tech house](examples/fictional-tech-house.tsv) para probar el flujo sin música real.
 - Conservar el orden, mover pistas individualmente, ordenar por tempo o recomendar una secuencia **Camelot + BPM + energía si está disponible**.
 - Mix Coach: compatibilidad armónica, saltos de tempo y técnicas propuestas (siempre con necesidad de escucha).
 - **Historial reversible:** deshacer y rehacer hasta 30 reordenaciones manuales o automáticas; importar otra playlist limpia el historial. No guarda ni escribe sesiones sin acción explícita del usuario.
