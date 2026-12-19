@@ -1,0 +1,8 @@
+2026-12-19: portable source package rebuilt in a new staging directory on
+the original Ubuntu Studio development laptop using its existing C++17 toolchain.
+Build and local checksum/clip gate PASS.
+Native extra layers, panic and link-loss latch PASS.
+Quantized beat/bar/fill clock and fixed pad mapping PASS.
+Carla/PipeWire isolated integrated voices, acid, clip, independent stop and panic PASS.
+Combined extra-layers true peak: -3.6 dBTP.
+No physical audio routes enabled during tests.

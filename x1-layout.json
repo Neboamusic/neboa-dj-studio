@@ -1,0 +1,88 @@
+{
+  "axes": {
+    "16": [
+      "FX1_KNOB_DRY",
+      "absolute"
+    ],
+    "18": [
+      "FX1_KNOB_1",
+      "absolute"
+    ],
+    "20": [
+      "FX1_KNOB_2",
+      "absolute"
+    ],
+    "22": [
+      "FX1_KNOB_3",
+      "absolute"
+    ],
+    "17": [
+      "FX2_KNOB_DRY",
+      "absolute"
+    ],
+    "19": [
+      "FX2_KNOB_1",
+      "absolute"
+    ],
+    "21": [
+      "FX2_KNOB_2",
+      "absolute"
+    ],
+    "23": [
+      "FX2_KNOB_3",
+      "absolute"
+    ],
+    "0": [
+      "DECK_A_ENCODER_BROWSE",
+      "relative"
+    ],
+    "2": [
+      "DECK_A_ENCODER_LOOP",
+      "relative"
+    ],
+    "1": [
+      "DECK_B_ENCODER_BROWSE",
+      "relative"
+    ],
+    "40": [
+      "DECK_B_ENCODER_LOOP",
+      "relative"
+    ]
+  },
+  "buttons": {
+    "292": "SHIFT",
+    "295": "HOTCUE",
+    "284": "FX1_BUTTON_PLAY",
+    "285": "FX1_BUTTON_1",
+    "286": "FX1_BUTTON_2",
+    "287": "FX1_BUTTON_3",
+    "288": "FX2_BUTTON_PLAY",
+    "289": "FX2_BUTTON_1",
+    "290": "FX2_BUTTON_2",
+    "291": "FX2_BUTTON_3",
+    "280": "DECK_A_BUTTON_BROWSE",
+    "265": "DECK_A_BUTTON_FX1",
+    "264": "DECK_A_BUTTON_FX2",
+    "282": "DECK_A_BUTTON_LOOP",
+    "276": "DECK_A_BUTTON_IN",
+    "259": "DECK_A_BUTTON_OUT",
+    "258": "DECK_A_BUTTON_BEAT_LEFT",
+    "277": "DECK_A_BUTTON_BEAT_RIGHT",
+    "257": "DECK_A_BUTTON_CUE",
+    "278": "DECK_A_BUTTON_CUP",
+    "256": "DECK_A_BUTTON_PLAY",
+    "279": "DECK_A_BUTTON_SYNC",
+    "281": "DECK_B_BUTTON_BROWSE",
+    "294": "DECK_B_BUTTON_FX1",
+    "293": "DECK_B_BUTTON_FX2",
+    "283": "DECK_B_BUTTON_LOOP",
+    "268": "DECK_B_BUTTON_IN",
+    "275": "DECK_B_BUTTON_OUT",
+    "274": "DECK_B_BUTTON_BEAT_LEFT",
+    "269": "DECK_B_BUTTON_BEAT_RIGHT",
+    "273": "DECK_B_BUTTON_CUE",
+    "270": "DECK_B_BUTTON_CUP",
+    "272": "DECK_B_BUTTON_PLAY",
+    "271": "DECK_B_BUTTON_SYNC"
+  }
+}

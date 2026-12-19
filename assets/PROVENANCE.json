@@ -1,0 +1,17 @@
+{
+  "rate": 48000,
+  "loop": {
+    "source": "Original NEBOA generated rhythmic noise/metallic percussion, no sampled third party music",
+    "bpm": 126,
+    "beats": 4
+  },
+  "voices": {
+    "source": "eSpeak NG local synthetic speech; original short phrases, no cloned human voice",
+    "phrases": [
+      "Feel the rhythm",
+      "Move with the groove",
+      "Into the darkness"
+    ]
+  },
+  "usage": "Personal preparation and performance; no third-party sample audio"
+}

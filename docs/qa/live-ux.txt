@@ -1,0 +1,16 @@
+PATCHBAY_PORTS [('Audio Input', 'Left'), ('Audio Input', 'Right'), ('Audio Output', 'Left'), ('Audio Output', 'Right'), ('Chopper', 'Audio Input 1'), ('Chopper', 'Audio Input 2'), ('Chopper', 'Audio Output 1'), ('Chopper', 'Audio Output 2'), ('Chopper', 'events-in'), ('Delay L', 'Audio Input 1'), ('Delay L', 'Audio Output 1'), ('Delay L', 'events-in'), ('Delay L', 'events-out'), ('Delay R', 'Audio Input 1'), ('Delay R', 'Audio Output 1'), ('Delay R', 'events-in'), ('Delay R', 'events-out'), ('EQ', 'Audio Input 1'), ('EQ', 'Audio Input 2'), ('EQ', 'Audio Output 1'), ('EQ', 'Audio Output 2'), ('EQ', 'events-in'), ('Hybrid', 'In L'), ('Hybrid', 'In R'), ('Hybrid', 'Out L'), ('Hybrid', 'Out R'), ('Hybrid', 'events-in'), ('Hybrid', 'events-out'), ('Limiter', 'Audio Input 1'), ('Limiter', 'Audio Input 2'), ('Limiter', 'Audio Output 1'), ('Limiter', 'Audio Output 2'), ('Limiter', 'events-in'), ('Limiter', 'events-out'), ('Midi Input', 'Capture 1'), ('Midi Output', 'Playback 1'), ('Space', 'Audio Input 1'), ('Space', 'Audio Input 2'), ('Space', 'Audio Output 1'), ('Space', 'Audio Output 2'), ('Space', 'events-in')]
+ONE_PRESS_TECH_HOUSE_WITHOUT_KICK_PASS
+ONE_TOUCH_FILL_PASS
+GENRE_SWITCH_NO_TEMPO_OR_KICK_CHANGE_PASS
+FIXED_PAD_KICK_TOGGLE_PASS
+MUSICAL_PAUSE_RESUME_PASS
+LIVE_KNOB_PICKUP_PASS
+LIVE_PANIC_PASS
+UX_INTEGRATED_PASS
+libjack.so.0 loaded successfully!
+[carla] Will use UI-Bridge for 'EQ', binary: "/usr/lib/carla/carla-bridge-lv2-x11"
+[carla] Will use UI-Bridge for 'Delay L', binary: "/usr/lib/carla/carla-bridge-lv2-x11"
+[carla] Will use UI-Bridge for 'Delay R', binary: "/usr/lib/carla/carla-bridge-lv2-x11"
+[carla] Will use UI-Bridge for 'Space', binary: "/usr/lib/carla/carla-bridge-lv2-x11"
+[carla] Will use UI-Bridge for 'Chopper', binary: "/usr/lib/carla/carla-bridge-lv2-x11"
+[carla] Will use UI-Bridge for 'Limiter', binary: "/usr/lib/carla/carla-bridge-lv2-x11"

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.so
+*.tmp
+recordings/
+assets/imports/
+evidence/SHA256SUMS
+.env
+*.key
+*.pem

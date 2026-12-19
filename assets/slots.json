@@ -1,0 +1,30 @@
+{
+  "voice-1": {
+    "label": "Feel the rhythm",
+    "source": "original NEBOA / eSpeak NG",
+    "frames": 63369,
+    "bpm": null,
+    "clip_sha256": "9c05ab9416215b597f8bc45ffaf1df480a85f90b5499830257192343fb5243ef"
+  },
+  "voice-2": {
+    "label": "Move with the groove",
+    "source": "original NEBOA / eSpeak NG",
+    "frames": 70416,
+    "bpm": null,
+    "clip_sha256": "c252b6364ed6e31714b63ed903a241955f3fbbdbd3dbcba4ee74a02f54c2dfa1"
+  },
+  "voice-3": {
+    "label": "Into the darkness",
+    "source": "original NEBOA / eSpeak NG",
+    "frames": 70155,
+    "bpm": null,
+    "clip_sha256": "43878ceac55de082199038dbff68b758f3af7d907846a4661c63d559b377b488"
+  },
+  "loop": {
+    "label": "Metallic shaker",
+    "source": "original NEBOA percussion",
+    "frames": 91429,
+    "bpm": 126,
+    "clip_sha256": "a25f705d32646de00ead8e8f743342e61f38a3c00a568a611a60cf9890b5bcdd"
+  }
+}

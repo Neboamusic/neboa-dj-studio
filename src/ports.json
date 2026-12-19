@@ -1,0 +1,526 @@
+[
+  [
+    "in_l",
+    "In L",
+    "in_audio"
+  ],
+  [
+    "in_r",
+    "In R",
+    "in_audio"
+  ],
+  [
+    "out_l",
+    "Out L",
+    "out_audio"
+  ],
+  [
+    "out_r",
+    "Out R",
+    "out_audio"
+  ],
+  [
+    "bpm",
+    "BPM",
+    "control",
+    142,
+    60,
+    200
+  ],
+  [
+    "run",
+    "Sequencer",
+    "control",
+    0,
+    0,
+    1
+  ],
+  [
+    "swing",
+    "Swing",
+    "control",
+    0,
+    0,
+    0.45
+  ],
+  [
+    "accent",
+    "Accent",
+    "control",
+    0.4,
+    0,
+    1
+  ],
+  [
+    "drum_level",
+    "Drums",
+    "control",
+    0.65,
+    0,
+    1
+  ],
+  [
+    "scene",
+    "Scene",
+    "control",
+    0,
+    0,
+    8
+  ],
+  [
+    "amount",
+    "Intensity",
+    "control",
+    0,
+    0,
+    1
+  ],
+  [
+    "division",
+    "Roll division",
+    "control",
+    4,
+    1,
+    16
+  ],
+  [
+    "sync_serial",
+    "Beat serial",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "sync_beat",
+    "Beat in bar",
+    "control",
+    1,
+    1,
+    4
+  ],
+  [
+    "sync_age",
+    "Packet age ms",
+    "control",
+    0,
+    0,
+    500
+  ],
+  [
+    "link_required",
+    "Require LINK",
+    "control",
+    0,
+    0,
+    1
+  ],
+  [
+    "link_alive",
+    "LINK alive",
+    "control",
+    0,
+    0,
+    1
+  ],
+  [
+    "panic",
+    "Panic serial",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "step",
+    "Step",
+    "out_control",
+    0,
+    0,
+    15
+  ],
+  [
+    "locked",
+    "LINK",
+    "out_control",
+    0,
+    0,
+    1
+  ],
+  [
+    "kick_mask",
+    "kick steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "snare_mask",
+    "snare steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "clap_mask",
+    "clap steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "closed_hat_mask",
+    "closed_hat steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "open_hat_mask",
+    "open_hat steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "low_tom_mask",
+    "low_tom steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "high_tom_mask",
+    "high_tom steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "crash_mask",
+    "crash steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "metal_mask",
+    "metal steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "cowbell_mask",
+    "cowbell steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "clave_mask",
+    "clave steps",
+    "control",
+    0,
+    0,
+    65535
+  ],
+  [
+    "kick_hit",
+    "kick hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "snare_hit",
+    "snare hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "clap_hit",
+    "clap hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "closed_hat_hit",
+    "closed_hat hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "open_hat_hit",
+    "open_hat hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "low_tom_hit",
+    "low_tom hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "high_tom_hit",
+    "high_tom hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "crash_hit",
+    "crash hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "metal_hit",
+    "metal hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "cowbell_hit",
+    "cowbell hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "clave_hit",
+    "clave hit",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "kick_pitch",
+    "Kick tune",
+    "control",
+    0.35,
+    0,
+    1
+  ],
+  [
+    "kick_decay",
+    "Kick decay",
+    "control",
+    0.4,
+    0,
+    1
+  ],
+  [
+    "kick_drive",
+    "Kick drive",
+    "control",
+    0.3,
+    0,
+    1
+  ],
+  [
+    "snare_tone",
+    "Snare tone",
+    "control",
+    0.5,
+    0,
+    1
+  ],
+  [
+    "snare_snap",
+    "Snare snappy",
+    "control",
+    0.6,
+    0,
+    1
+  ],
+  [
+    "closed_hat_decay",
+    "Closed hat decay",
+    "control",
+    0.35,
+    0,
+    1
+  ],
+  [
+    "open_hat_decay",
+    "Open hat decay",
+    "control",
+    0.4,
+    0,
+    1
+  ],
+  [
+    "tom_decay",
+    "Tom decay",
+    "control",
+    0.4,
+    0,
+    1
+  ],
+  [
+    "master_drive",
+    "Drum drive",
+    "control",
+    0.08,
+    0,
+    1
+  ],
+  [
+    "drum_crush",
+    "Drum crush",
+    "control",
+    0,
+    0,
+    1
+  ],
+  [
+    "pattern_serial",
+    "Pattern request",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "pattern_quantize",
+    "Pattern quantize",
+    "control",
+    0,
+    0,
+    2
+  ],
+  [
+    "pattern_applied",
+    "Pattern applied",
+    "out_control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "lanes_active",
+    "Active lanes",
+    "out_control",
+    0,
+    0,
+    2047
+  ],
+  [
+    "fill_serial",
+    "Fill request",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "fill_state",
+    "Fill state",
+    "out_control",
+    0,
+    0,
+    2
+  ],
+  [
+    "extra_mask",
+    "Extra layers",
+    "control",
+    0,
+    0,
+    7
+  ],
+  [
+    "extra_serial",
+    "Extra request",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "extra_active",
+    "Extra active",
+    "out_control",
+    0,
+    0,
+    3
+  ],
+  [
+    "voice_slot",
+    "Voice slot",
+    "control",
+    0,
+    0,
+    2
+  ],
+  [
+    "voice_serial",
+    "Voice trigger",
+    "control",
+    0,
+    0,
+    1000000
+  ],
+  [
+    "voice_state",
+    "Voice state",
+    "out_control",
+    0,
+    0,
+    2
+  ],
+  [
+    "extra_gain",
+    "Extra level",
+    "control",
+    0.65,
+    0,
+    1
+  ],
+  [
+    "acid_root",
+    "Acid note",
+    "control",
+    57,
+    48,
+    72
+  ],
+  [
+    "acid_color",
+    "Acid color",
+    "control",
+    0.45,
+    0,
+    1
+  ]
+]

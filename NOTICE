@@ -1,0 +1,22 @@
+NEBOA HYBRID 909
+Copyright 2026 NEBOA
+Project-original code is licensed under Apache License 2.0.
+
+This project incorporates the Flues DrumKitEngine headers by Danny Ayers,
+MIT License, copyright 2025. The verbatim license is in vendor/flues/LICENSE.
+Upstream: https://github.com/danja/flues
+Pinned source: vendor/flues/UPSTREAM_COMMIT.
+
+X1 control mapping is derived from Opa-/x1-mk1-usb2midi (Apache-2.0),
+commit f9ca9e980a4bebe5b870dafad988a39065c574bb, and Linux caiaq input mapping.
+Upstream Apache license retained in docs/LICENSE-x1-upstream.
+No upstream USB driver is included or detached.
+
+Beat packet layout reference: Deep Symmetry DJ Link Ecosystem Analysis,
+https://djl-analysis.deepsymmetry.org/djl-analysis/beats.html .
+Carla, LV2 plugins, Qt/Python, PipeWire/JACK and eSpeak NG are separately
+distributed dependencies, each under its own license. No third-party binaries
+are bundled. Starter audio is original synthetic speech/percussion, not commercial
+music, distributed as part of this project. Product names identify compatibility;
+no endorsement or affiliation with Native Instruments, Pioneer DJ, AlphaTheta
+or Roland is implied.
